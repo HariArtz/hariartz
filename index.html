@@ -1026,42 +1026,83 @@ function formatLikes(count) {
   return `❤️ ${displayCount}`;
 }
 
+function setLikeButtons(postId, liked, count) {
+  document.querySelectorAll(`button[data-post-id="${postId}"]`).forEach(btn => {
+    btn.classList.toggle('liked', liked);
+    btn.innerHTML = formatLikes(count);
+  });
+}
+
+function showLikeError(msg) {
+  let t = document.getElementById('likeToast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'likeToast';
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2a1a1a;color:#ff8a8a;border:1px solid #ff4d4d;padding:10px 18px;border-radius:8px;font-family:Jost,sans-serif;font-size:14px;z-index:99999;transition:opacity .3s;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = '0'; }, 3500);
+}
+
 async function handleLike(postId, btnEl) {
-  if (btnEl.classList.contains('animating')) return;
-  btnEl.classList.add('animating');
+  if (btnEl.dataset.busy === '1') return;
 
   const post = posts.find(p => String(p.id) === String(postId));
   if (!post) return;
+  btnEl.dataset.busy = '1';
 
-  let likedPosts = JSON.parse(localStorage.getItem('likedPosts') || '[]');
-  const isAlreadyLiked = likedPosts.includes(String(postId));
-  
-  // Optimistic UI Update (Local only)
-  if (isAlreadyLiked) {
-    likedPosts = likedPosts.filter(id => id !== String(postId));
-    btnEl.classList.remove('liked');
-  } else {
-    likedPosts.push(String(postId));
-    btnEl.classList.add('liked');
-  }
-  localStorage.setItem('likedPosts', JSON.stringify(likedPosts));
+  const idStr = String(post.id);
+  let likedPosts = [];
+  try { likedPosts = JSON.parse(localStorage.getItem('likedPosts') || '[]'); } catch (e) {}
+  const wasLiked = likedPosts.includes(idStr);
+  const prevCount = parseInt(post.likes) || 0;
+  const newCount = wasLiked ? Math.max(0, prevCount - 1) : prevCount + 1;
+
+  // Optimistic update: change heart colour AND the number immediately
+  post.likes = newCount;
+  setLikeButtons(post.id, !wasLiked, newCount);
+  const updatedList = wasLiked ? likedPosts.filter(id => id !== idStr) : [...likedPosts, idStr];
+  try { localStorage.setItem('likedPosts', JSON.stringify(updatedList)); } catch (e) {}
 
   try {
-    // Use RPC for atomic increment/decrement to avoid race conditions
-    const functionName = isAlreadyLiked ? 'decrement_likes' : 'increment_likes';
-    const { data, error } = await supabaseClient.rpc(functionName, { post_id: postId });
-      
-    if (error) {
-      console.error('Supabase RPC error:', error);
-      // Fallback to old update method if RPC is not set up yet
-      const newCount = isAlreadyLiked ? Math.max(0, (post.likes || 0) - 1) : (post.likes || 0) + 1;
-      await supabaseClient.from('posts').update({ likes: newCount }).eq('id', postId);
+    const fn = wasLiked ? 'decrement_likes' : 'increment_likes';
+    let serverCount = null;
+
+    const { data, error } = await supabaseClient.rpc(fn, { post_id: post.id });
+    if (!error) {
+      if (typeof data === 'number') serverCount = data;
+      else if (Array.isArray(data) && data[0] && typeof data[0].likes === 'number') serverCount = data[0].likes;
+    } else {
+      console.warn('RPC failed, using direct update fallback:', error);
+      const { data: rows, error: updErr } = await supabaseClient
+        .from('posts')
+        .update({ likes: newCount })
+        .eq('id', post.id)
+        .select('likes');
+      if (updErr) throw updErr;
+      if (!rows || rows.length === 0) {
+        throw new Error('Update blocked by Supabase security policy (RLS). Run the SQL setup for likes.');
+      }
+      serverCount = rows[0].likes;
+    }
+
+    if (serverCount !== null) {
+      post.likes = serverCount;
+      setLikeButtons(post.id, !wasLiked, serverCount);
     }
   } catch (err) {
     console.error('Like error:', err);
+    // Roll back UI and local state because the server did not save it
+    post.likes = prevCount;
+    setLikeButtons(post.id, wasLiked, prevCount);
+    try { localStorage.setItem('likedPosts', JSON.stringify(likedPosts)); } catch (e) {}
+    showLikeError('Could not save like. Please try again.');
+  } finally {
+    delete btnEl.dataset.busy;
   }
-  
-  setTimeout(() => btnEl.classList.remove('animating'), 500);
 }
 
 function triggerDownload(url, quality) {
@@ -1175,7 +1216,7 @@ function render(){
       <div class="caption">${escapeHtml(p.caption || '')}</div>
       
       <div class="like-row">
-        <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="handleLike('${p.id}', this)">
+        <button class="like-btn ${isLiked ? 'liked' : ''}" data-post-id="${p.id}" onclick="handleLike('${p.id}', this)">
           ${formatLikes(p.likes || 0)}
         </button>
         <span class="date">${fmtDate(p.created_at)}</span>
@@ -1529,9 +1570,7 @@ function subscribeToLikes() {
       const index = posts.findIndex(p => String(p.id) === String(updatedPost.id));
       if (index !== -1) {
         posts[index].likes = updatedPost.likes;
-        // Update the specific button in the UI without full re-render
-        const likeBtns = document.querySelectorAll(`button[onclick*="handleLike('${updatedPost.id}'"]`);
-        likeBtns.forEach(btn => {
+        document.querySelectorAll(`button[data-post-id="${updatedPost.id}"]`).forEach(btn => {
           btn.innerHTML = formatLikes(updatedPost.likes);
         });
       }
