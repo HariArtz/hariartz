@@ -786,6 +786,184 @@ footer a{ text-decoration: underline; color: var(--gold-bright); }
   }
 }
 
+/* ===== Anime view toggle + scroll feed ===== */
+.view-toggle{
+  display:inline-flex;
+  margin: 0 0 22px 18px;
+  vertical-align: middle;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+.view-toggle.hidden{ display:none; }
+.view-btn{
+  font-family:'Jost', sans-serif;
+  font-weight:500;
+  font-size:12px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  padding:8px 16px;
+  background:transparent;
+  color:var(--cream);
+  border:none;
+  cursor:pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.view-btn.active{
+  background: var(--gold);
+  color:#14110A;
+  box-shadow: 0 0 14px rgba(232,199,102,0.5);
+}
+.view-btn:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:-2px; }
+
+html.feed-mode{ scroll-snap-type: y proximity; }
+.grid.feed{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:34px;
+}
+.grid.feed .card{
+  width:100%;
+  max-width:560px;
+  scroll-snap-align:start;
+  scroll-margin-top:96px;
+}
+.grid.feed .card:hover{ transform:none; }
+.grid.feed .card img{
+  height:auto;
+  max-height:72vh;
+  object-fit:contain;
+  background:#0d0b09;
+}
+.grid.feed .caption{ font-size:18px; }
+.feed-count{
+  margin-top:10px;
+  font-family:'Jost', sans-serif;
+  font-size:11px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--dim);
+}
+@media (max-width:640px){
+  .view-toggle{ margin-left:0; display:flex; width:fit-content; }
+  .grid.feed .card{ max-width:100%; }
+}
+
+/* ===== New features ===== */
+.sort-select{
+  margin: 0 0 22px 12px; vertical-align: middle;
+  font-family:'Jost',sans-serif; font-size:12px; letter-spacing:1.2px; text-transform:uppercase;
+  padding:8px 14px; background:var(--bg-2); color:var(--cream);
+  border:1px solid var(--gold); border-radius:999px; cursor:pointer;
+}
+.sort-select:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:2px; }
+.badges{ position:absolute; top:-11px; right:10px; display:flex; gap:6px; z-index:2; }
+.badge{
+  font-family:'Jost',sans-serif; font-size:10px; font-weight:600; letter-spacing:1.2px; text-transform:uppercase;
+  padding:3px 9px; border-radius:999px; background:var(--gold); color:#14110A;
+  box-shadow:0 0 12px rgba(232,199,102,.5);
+}
+.badge.pin{ background:var(--glow-magenta); color:#fff; }
+.badge.sched{ background:var(--glow-cyan); color:#06232b; }
+.card.flash{ box-shadow:0 0 0 2px var(--gold-bright), 0 0 30px rgba(232,199,102,.6); }
+.share-btn{
+  background:none; border:none; cursor:pointer; padding:0;
+  font-family:'Jost',sans-serif; font-size:13px; font-weight:600; color:var(--dim);
+  transition: color .15s ease, transform .15s ease;
+}
+.share-btn:hover{ color:var(--gold-bright); transform:scale(1.06); }
+.admin-row{ display:flex; gap:14px; flex-wrap:wrap; }
+.lb-nav{
+  position:absolute; top:50%; transform:translateY(-50%);
+  width:48px; height:48px; border-radius:50%;
+  background:rgba(10,9,8,.6); color:var(--gold-bright); border:1px solid var(--gold);
+  font-size:28px; line-height:1; cursor:pointer; z-index:3;
+}
+.lb-nav:hover{ background:var(--gold); color:#14110A; }
+.lb-prev{ left:20px; } .lb-next{ right:20px; }
+.lb-count{ position:absolute; top:30px; left:32px; font-family:'Jost',sans-serif; font-size:13px; letter-spacing:2px; color:#efe6cc; }
+@media (max-width:640px){ .lb-nav{ width:40px; height:40px; font-size:22px; } .lb-prev{ left:8px; } .lb-next{ right:8px; } }
+.field input[type=datetime-local]{
+  width:100%; padding:10px 12px; background:var(--bg); color:var(--cream);
+  border:1px solid rgba(201,162,39,0.5); font-family:'Jost',sans-serif; font-size:14px; color-scheme:dark;
+}
+.field .hint{ font-family:'Jost',sans-serif; font-size:11px; color:var(--dim); margin-top:6px; }
+.stats-modal{ max-width:520px; max-height:88vh; overflow:auto; }
+.stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:18px; }
+.stat-grid div{ border:1px solid rgba(201,162,39,.4); padding:12px 8px; text-align:center; }
+.stat-grid b{ display:block; font-family:'Cinzel Decorative',serif; font-size:24px; color:var(--gold-bright); }
+.stat-grid span{ font-family:'Jost',sans-serif; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--dim); }
+.stat-top{ display:flex; gap:14px; align-items:center; margin-bottom:18px; font-family:'Jost',sans-serif; font-size:13px; color:var(--cream); }
+.stat-top img{ width:84px; height:84px; object-fit:cover; border:1px solid var(--gold); }
+.stat-title{ font-family:'Jost',sans-serif; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+.stat-weeks{ display:flex; align-items:flex-end; gap:8px; height:110px; padding-top:18px; border-bottom:1px solid var(--gold); }
+.stat-weeks .bar{ flex:1; background:linear-gradient(var(--gold-bright),var(--gold)); min-height:2px; position:relative; }
+.stat-weeks .bar em{ position:absolute; top:-16px; left:0; right:0; text-align:center; font:600 10px 'Jost',sans-serif; color:var(--cream); font-style:normal; }
+.stat-labels{ display:flex; gap:8px; font:10px 'Jost',sans-serif; color:var(--dim); text-align:center; margin-top:4px; }
+.stat-labels span{ flex:1; }
+
+/* ===== Light theme ===== */
+html[data-theme="light"]{
+  --bg:#F6F1E4; --bg-2:#FFFBF0; --card:#FFFDF6; --cream:#2A2418; --dim:#6B5E3E;
+  --dot:rgba(140,110,20,.18); --gold:#A67C00; --gold-bright:#8A6500;
+}
+html[data-theme="light"] header{ background:rgba(246,241,228,.92); }
+html[data-theme="light"] .glow-layer{ opacity:.35; }
+html[data-theme="light"] .glow-layer::after{ background:radial-gradient(circle at 50% 40%, transparent 45%, rgba(246,241,228,.65) 100%); }
+html[data-theme="light"] .hero h1,
+html[data-theme="light"] .hero h1 span,
+html[data-theme="light"] .stat-number{ text-shadow:none; }
+html[data-theme="light"] .tab-btn.active,
+html[data-theme="light"] .view-btn.active,
+html[data-theme="light"] .pill.solid,
+html[data-theme="light"] .badge{ color:#fff; }
+html[data-theme="light"] .badge.sched{ color:#06232b; }
+html[data-theme="light"] .field input[type=datetime-local]{ color-scheme:light; }
+html[data-theme="light"] .grid.feed .card img{ background:#efe7d2; }
+
+.per-caps{ display:flex; flex-direction:column; gap:10px; margin-bottom:16px; max-height:260px; overflow:auto; }
+.per-cap{ display:flex; gap:10px; align-items:flex-start; border:1px solid rgba(201,162,39,.35); padding:8px; }
+.per-cap img{ width:56px; height:56px; object-fit:cover; flex:none; border:1px solid var(--gold); }
+.per-cap textarea{
+  flex:1; min-height:56px; resize:vertical; padding:8px 10px; background:var(--bg); color:var(--cream);
+  border:1px solid rgba(201,162,39,0.5); font-family:'Cormorant Garamond',serif; font-size:15px;
+}
+.per-cap small{ display:block; font:11px 'Jost',sans-serif; color:var(--dim); margin-bottom:4px; word-break:break-all; }
+.badge.star{ background:linear-gradient(90deg,#e8c766,#f15bb5); color:#14110A; }
+.check-row{
+  display:flex; align-items:center; gap:10px; margin-bottom:16px; cursor:pointer;
+  font-family:'Jost',sans-serif; font-size:14px; color:var(--gold-bright);
+}
+.check-row input{ width:18px; height:18px; accent-color:var(--gold); cursor:pointer; }
+@media (max-width:640px){ .tab-long{ display:none; } }
+.pin-logo{
+  position:absolute; top:-14px; left:-10px; z-index:3;
+  width:40px; height:40px; border-radius:50%;
+  background-color:#161310;
+  background-image:url(data:image/png;base64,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);
+  background-repeat:no-repeat; background-position:center; background-size:62% auto;
+  border:1px solid var(--gold);
+  box-shadow:0 0 14px rgba(232,199,102,.45);
+}
+html[data-theme="light"] .pin-logo{ background-color:#FFFBF0; }
+@media (max-width:640px){ .pin-logo{ width:34px; height:34px; top:-12px; left:-6px; } }
+.sort-toggle{
+  margin-left:12px; gap:10px; flex-wrap:wrap;
+  border:none; background:transparent; border-radius:0; overflow:visible;
+}
+.sort-toggle .view-btn{
+  border:1px solid var(--gold); border-radius:999px; background:var(--bg-2);
+  padding:8px 16px; box-shadow:none;
+}
+.sort-toggle .view-btn:hover{ background:rgba(232,199,102,.15); }
+.sort-toggle .view-btn.active{
+  background:var(--gold); color:#14110A;
+  box-shadow:0 0 14px rgba(232,199,102,0.5);
+}
+html[data-theme="light"] .sort-toggle .view-btn.active{ color:#fff; }
+@media (max-width:640px){ .sort-toggle{ margin-left:0; margin-top:-8px; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
@@ -800,7 +978,9 @@ footer a{ text-decoration: underline; color: var(--gold-bright); }
   <nav>
     <button class="tab-btn active" data-cat="anime" id="tabAnime">Anime</button>
     <button class="tab-btn" data-cat="artz" id="tabArtz">Hari Artz</button>
+    <button class="tab-btn" id="tabSpecial">⭐ <span class="tab-long">Creator's </span>Special</button>
     <button class="tab-btn" id="tabProfile">Profile</button>
+    <button class="lock-btn" id="themeBtn" aria-label="Toggle light or dark theme" title="Toggle theme">☀️</button>
     <button class="lock-btn" id="lockBtn" aria-label="Upload a post" title="Upload">🔒</button>
   </nav>
 </header>
@@ -931,6 +1111,15 @@ footer a{ text-decoration: underline; color: var(--gold-bright); }
 
 <div class="gallery-wrap">
   <span class="section-label" id="sectionLabel">Anime Posts</span>
+  <div class="view-toggle" id="viewToggle" role="group" aria-label="Anime view">
+    <button type="button" class="view-btn active" id="viewGrid">Grid</button>
+    <button type="button" class="view-btn" id="viewFeed">Scroll</button>
+  </div>
+  <div class="view-toggle sort-toggle" id="sortGroup" role="group" aria-label="Sort posts">
+    <button type="button" class="view-btn sort-btn active" data-sort="newest" aria-pressed="true">Newest</button>
+    <button type="button" class="view-btn sort-btn" data-sort="oldest" aria-pressed="false">Oldest</button>
+    <button type="button" class="view-btn sort-btn" data-sort="liked" aria-pressed="false">Most liked</button>
+  </div>
   
     <div id="searchContainer" class="search-container hidden">
       <input type="text" id="searchBar" class="search-bar" placeholder="Search anime by description...">
@@ -985,23 +1174,44 @@ footer a{ text-decoration: underline; color: var(--gold-bright); }
         <option value="artz">Hari Artz</option>
       </select>
     </div>
+    <label class="check-row" for="specialInput">
+      <input type="checkbox" id="specialInput"> ⭐ Add to Creator’s Special
+    </label>
     <div class="field">
-      <label for="imgInput">Image</label>
-      <input type="file" id="imgInput" accept="image/*">
+      <label for="imgInput">Image(s)</label>
+      <input type="file" id="imgInput" accept="image/*" multiple>
+    </div>
+    <div class="per-caps" id="perCaps"></div>
+    <div class="field">
+      <label for="capInput">Caption <span id="capHint" style="text-transform:none;letter-spacing:0;opacity:.7"></span></label>
+      <textarea id="capInput" placeholder="Say something about this piece..."></textarea>
     </div>
     <div class="field">
-      <label for="capInput">Caption</label>
-      <textarea id="capInput" placeholder="Say something about this piece..."></textarea>
+      <label for="schedInput">Publish at (optional)</label>
+      <input type="datetime-local" id="schedInput">
+      <div class="hint">Leave empty to post now. Each image can have its own description; the date applies to all.</div>
     </div>
     <div class="error-msg" id="uploadError"></div>
     <div class="modal-actions">
+      <button class="btn secondary" id="statsBtn" type="button">Stats</button>
       <button class="btn secondary" id="uploadCancel">Cancel</button>
       <button class="btn" id="uploadSubmit">Post</button>
     </div>
   </div>
 </div>
 
+<div class="overlay hidden" id="statsOverlay">
+  <div class="modal stats-modal">
+    <h2>Stats</h2>
+    <div id="statsBody"></div>
+    <div class="modal-actions"><button class="btn" id="statsClose" type="button">Close</button></div>
+  </div>
+</div>
+
 <div class="overlay hidden" id="lightboxOverlay">
+  <div class="lb-count" id="lbCount"></div>
+  <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous image">‹</button>
+  <button class="lb-nav lb-next" id="lbNext" aria-label="Next image">›</button>
   <button id="lightboxClose" aria-label="Close" style="position:absolute; top:24px; right:32px; background:none; border:1px solid var(--gold); color:var(--gold-bright); width:40px; height:40px; border-radius:50%; font-size:18px; cursor:pointer;">✕</button>
   <div style="max-width:90vw; max-height:88vh; text-align:center;">
     <img id="lightboxImg" src="" alt="" style="max-width:90vw; max-height:75vh; border:1px solid var(--gold); object-fit:contain;">
@@ -1017,6 +1227,104 @@ const SUPABASE_KEY = "sb_publishable_wX17MD6_VS4TPWxn6MFkEw_1bFr9pZw";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let searchQuery = '';
+let viewMode = 'grid';
+let demoMode = (location.hash === '#demo');
+const DEMO_THEMES = [
+  ['Sakura Dusk', '#f15bb5', '#9b5de5'],
+  ['Neon Rooftop', '#4cc9f0', '#9b5de5'],
+  ['Golden Hour Blade', '#e8c766', '#f15bb5'],
+  ['Moonlit Shrine', '#4cc9f0', '#14110a'],
+  ['Crimson Sky', '#ff4d4d', '#9b5de5'],
+  ['Midnight Ramen', '#e8c766', '#4cc9f0'],
+  ['Starfall Girl', '#9b5de5', '#4cc9f0'],
+  ['Cyber Samurai', '#f15bb5', '#e8c766']
+];
+function demoImage(title, c1, c2, n) {
+  const stars = Array.from({length: 26}, (_, i) => {
+    const x = (i * 211 + n * 97) % 800, y = (i * 389 + n * 53) % 1000, r = 1 + (i % 3);
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${0.25 + (i % 4) * 0.15}"/>`;
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+    <rect width="800" height="1000" fill="url(#g)"/>${stars}
+    <circle cx="560" cy="300" r="130" fill="#fff" opacity="0.18"/>
+    <path d="M0 780 L170 560 L300 700 L470 480 L640 690 L800 560 L800 1000 L0 1000Z" fill="#0a0908" opacity="0.72"/>
+    <text x="400" y="880" text-anchor="middle" font-family="Georgia,serif" font-size="54" fill="#efe6cc">${title}</text>
+    <text x="400" y="935" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" letter-spacing="6" fill="#efe6cc" opacity="0.7">SAMPLE ${n}</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const demoPosts = DEMO_THEMES.map((t, i) => ({
+  id: 'demo-' + (i + 1),
+  category: 'anime',
+  caption: t[0] + ' — sample post ' + (i + 1) + ' to try the scroll view.',
+  image_url: demoImage(t[0], t[1], t[2], i + 1),
+  special: i < 3,
+  likes: (i + 1) * 17,
+  created_at: new Date(Date.now() - i * 86400000).toISOString()
+}));
+const isDemo = id => String(id).startsWith('demo-');
+
+let sortMode = 'newest';
+try { sortMode = localStorage.getItem('sortMode') || 'newest'; } catch (e) {}
+const sortBtns = Array.from(document.querySelectorAll('.sort-btn'));
+let currentList = [];
+let lastKey = '';
+
+/* ---- theme ---- */
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  const b = document.getElementById('themeBtn');
+  if (b) b.textContent = t === 'light' ? '🌙' : '☀️';
+}
+let theme = 'dark';
+try { theme = localStorage.getItem('theme') || 'dark'; } catch (e) {}
+applyTheme(theme);
+document.getElementById('themeBtn').addEventListener('click', () => {
+  theme = theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('theme', theme); } catch (e) {}
+  applyTheme(theme);
+});
+
+/* ---- toast ---- */
+function showToast(msg, ok = true) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:8px;font-family:Jost,sans-serif;font-size:14px;z-index:300;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center;";
+    document.body.appendChild(t);
+  }
+  t.style.background = ok ? '#1c1810' : '#2a1a1a';
+  t.style.color = ok ? '#E8C766' : '#ff8a8a';
+  t.style.border = '1px solid ' + (ok ? '#C9A227' : '#ff4d4d');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = '0'; }, 3500);
+}
+
+/* ---- post helpers ---- */
+const isScheduled = p => !!(p.publish_at && new Date(p.publish_at).getTime() > Date.now());
+const effDate = p => p.publish_at || p.created_at;
+const isNew = p => { const t = new Date(effDate(p)).getTime(); return t <= Date.now() && Date.now() - t < 7 * 86400000; };
+const findPost = id => posts.find(p => String(p.id) === String(id)) || demoPosts.find(p => String(p.id) === String(id));
+
+function getVisiblePosts(cat) {
+  let list = (demoMode ? posts.concat(demoPosts) : posts).filter(p => cat === 'special' ? !!p.special : p.category === cat);
+  if (!unlocked) list = list.filter(p => !isScheduled(p));
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    list = list.filter(p => (p.caption || '').toLowerCase().includes(q));
+  }
+  const t = p => new Date(effDate(p)).getTime();
+  const likes = p => parseInt(p.likes) || 0;
+  const cmp = sortMode === 'oldest' ? (a, b) => t(a) - t(b)
+            : sortMode === 'liked' ? (a, b) => likes(b) - likes(a) || t(b) - t(a)
+            : (a, b) => t(b) - t(a);
+  return list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || cmp(a, b));
+}
+try { viewMode = localStorage.getItem('animeView') === 'feed' ? 'feed' : 'grid'; } catch (e) {}
 
 function formatLikes(count) {
   const n = parseInt(count) || 0;
@@ -1050,8 +1358,18 @@ function showLikeError(msg) {
 async function handleLike(postId, btnEl) {
   if (btnEl.dataset.busy === '1') return;
 
-  const post = posts.find(p => String(p.id) === String(postId));
+  const post = posts.find(p => String(p.id) === String(postId)) || demoPosts.find(p => String(p.id) === String(postId));
   if (!post) return;
+  if (isDemo(post.id)) {
+    const key = String(post.id);
+    let liked = [];
+    try { liked = JSON.parse(localStorage.getItem('likedPosts') || '[]'); } catch (e) {}
+    const was = liked.includes(key);
+    post.likes = Math.max(0, (parseInt(post.likes) || 0) + (was ? -1 : 1));
+    setLikeButtons(post.id, !was, post.likes);
+    try { localStorage.setItem('likedPosts', JSON.stringify(was ? liked.filter(i => i !== key) : [...liked, key])); } catch (e) {}
+    return;
+  }
   btnEl.dataset.busy = '1';
 
   const idStr = String(post.id);
@@ -1119,6 +1437,17 @@ function triggerDownload(url, quality) {
   }
   
   img.onload = () => {
+    if (quality === 'phone') {
+      canvas.width = 1080; canvas.height = 2400;
+      const r = Math.max(1080 / img.width, 2400 / img.height);
+      const w = img.width * r, h = img.height * r;
+      ctx.drawImage(img, (1080 - w) / 2, (2400 - h) / 2, w, h);
+      const a = document.createElement('a');
+      a.download = `hariartz-phone-${Date.now()}.jpg`;
+      a.href = canvas.toDataURL('image/jpeg', 0.92);
+      a.click();
+      return;
+    }
     const ratio = Math.min(targetW / img.width, targetH / img.height);
     canvas.width = img.width * ratio;
     canvas.height = img.height * ratio;
@@ -1182,10 +1511,10 @@ function render(){
   const searchContainer = document.getElementById('searchContainer');
   const searchBar = document.getElementById('searchBar');
   
-  if (activeCat === 'anime' || activeCat === 'artz') {
+  if (activeCat === 'anime' || activeCat === 'artz' || activeCat === 'special') {
     searchContainer.classList.remove('hidden');
     if(searchBar) {
-      searchBar.placeholder = activeCat === 'anime' ? "Search anime by description..." : "Search artz by description...";
+      searchBar.placeholder = activeCat === 'anime' ? "Search anime by description..." : (activeCat === 'special' ? "Search Creator’s Special..." : "Search artz by description...");
     }
   } else {
     searchContainer.classList.add('hidden');
@@ -1193,48 +1522,82 @@ function render(){
     if(searchBar) searchBar.value = '';
   }
 
-  let filtered = posts.filter(p => p.category === activeCat);
-  
-  if (searchQuery) {
-    const q = searchQuery.toLowerCase();
-    filtered = filtered.filter(p => (p.caption || '').toLowerCase().includes(q));
-  }
+  const animeLike = activeCat === 'anime' || activeCat === 'special';
+  const feedOn = animeLike && viewMode === 'feed';
+  grid.classList.toggle('feed', feedOn);
+  document.documentElement.classList.toggle('feed-mode', feedOn);
+  document.getElementById('viewToggle').classList.toggle('hidden', !animeLike);
+  document.getElementById('viewGrid').classList.toggle('active', viewMode === 'grid');
+  document.getElementById('viewFeed').classList.toggle('active', viewMode === 'feed');
+
+  sortBtns.forEach(b => {
+    const on = b.dataset.sort === sortMode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  const filtered = getVisiblePosts(activeCat);
+  currentList = filtered;
+  lastKey = filtered.map(p => p.id).join(',');
 
   if(filtered.length === 0){
-    grid.innerHTML = '<div class="empty-state">Nothing posted here yet — check back soon.</div>';
+    grid.innerHTML = '<div class="empty-state">' + (activeCat === 'special' && !searchQuery
+      ? 'No special picks yet — the creator’s favourites will appear here.'
+      : 'Nothing posted here yet — check back soon.') + '</div>';
+    if (animeLike && !searchQuery && !demoMode) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pill solid'; b.textContent = 'Show sample images';
+      b.style.marginTop = '16px';
+      b.addEventListener('click', () => { demoMode = true; render(); });
+      grid.firstChild.appendChild(document.createElement('br'));
+      grid.firstChild.appendChild(b);
+    }
     return;
   }
   const likedPosts = JSON.parse(localStorage.getItem('likedPosts') || '[]');
   
-  filtered.forEach(p => {
+  filtered.forEach((p, idx) => {
     const isLiked = likedPosts.includes(String(p.id));
     const card = document.createElement('div');
     card.className = 'card';
+    card.id = 'post-' + p.id;
     card.innerHTML = `
       <div class="tape"></div>
-      <img src="${p.image_url}" alt="${escapeHtml(p.caption || 'artwork')}" style="cursor:zoom-in" data-fullimg="${p.image_url}" data-fullcap="${escapeHtml(p.caption || '')}">
+      ${p.pinned ? '<div class="pin-logo" role="img" aria-label="Pinned post" title="Pinned"></div>' : ''}
+      <div class="badges">
+        ${p.special && activeCat !== 'special' ? '<span class="badge star">⭐ Special</span>' : ''}
+        ${isScheduled(p) ? '<span class="badge sched">Scheduled</span>' : (isNew(p) ? '<span class="badge">New</span>' : '')}
+      </div>
+      <img loading="lazy" decoding="async" data-idx="${idx}" src="${p.image_url}" alt="${escapeHtml(p.caption || 'artwork')}" style="cursor:zoom-in" data-fullimg="${p.image_url}" data-fullcap="${escapeHtml(p.caption || '')}">
+      ${feedOn ? `<div class="feed-count">${idx + 1} / ${filtered.length}</div>` : ''}
       <div class="caption">${escapeHtml(p.caption || '')}</div>
       
       <div class="like-row">
         <button class="like-btn ${isLiked ? 'liked' : ''}" data-post-id="${p.id}" onclick="handleLike('${p.id}', this)">
           ${formatLikes(p.likes || 0)}
         </button>
-        <span class="date">${fmtDate(p.created_at)}</span>
+        <button class="share-btn" data-share="${p.id}" aria-label="Share this post">⤴ Share</button>
+        <span class="date">${fmtDate(effDate(p))}</span>
       </div>
 
-      ${activeCat === 'anime' ? `
+      ${p.category === 'anime' ? `
         <div class="download-box">
           <div class="download-label">Download Post</div>
           <div class="download-btns">
             <button class="dl-btn" onclick="triggerDownload('${p.image_url}', '1080p')">1080p</button>
             <button class="dl-btn" onclick="triggerDownload('${p.image_url}', '720p')">720p</button>
+            <button class="dl-btn" onclick="triggerDownload('${p.image_url}', 'phone')" title="1080 × 2400 phone wallpaper">Phone</button>
           </div>
         </div>
       ` : ''}
 
-      ${unlocked ? `
+      ${unlocked && !isDemo(p.id) ? `
         <div class="meta" style="margin-top:10px; border-top:1px solid rgba(201,162,39,0.1); padding-top:8px;">
-          <button class="del-btn" data-id="${p.id}">delete post</button>
+          <div class="admin-row">
+            <button class="del-btn" data-edit="${p.id}">edit caption</button>
+            <button class="del-btn" data-pin="${p.id}">${p.pinned ? 'unpin' : 'pin'}</button>
+            <button class="del-btn" data-special="${p.id}">${p.special ? '★ remove special' : '☆ make special'}</button>
+            <button class="del-btn" data-id="${p.id}">delete post</button>
+          </div>
         </div>
       ` : ''}
     `;
@@ -1242,15 +1605,16 @@ function render(){
   });
 
   grid.querySelectorAll('img[data-fullimg]').forEach(imgEl => {
-    imgEl.addEventListener('click', () => {
-      document.getElementById('lightboxImg').src = imgEl.getAttribute('data-fullimg');
-      document.getElementById('lightboxCaption').textContent = imgEl.getAttribute('data-fullcap');
-      document.getElementById('lightboxOverlay').classList.remove('hidden');
-    });
+    imgEl.addEventListener('click', () => showLightbox(parseInt(imgEl.dataset.idx) || 0));
   });
 
+  grid.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => sharePost(b.dataset.share)));
+
   if(unlocked){
-    grid.querySelectorAll('.del-btn').forEach(btn => {
+    grid.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editCaption(b.dataset.edit)));
+    grid.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => togglePin(b.dataset.pin)));
+    grid.querySelectorAll('[data-special]').forEach(b => b.addEventListener('click', () => toggleSpecial(b.dataset.special)));
+    grid.querySelectorAll('.del-btn[data-id]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-id');
         try{
@@ -1275,6 +1639,7 @@ function escapeHtml(str){
 
 
 const tabProfile = document.getElementById('tabProfile');
+const tabSpecial = document.getElementById('tabSpecial');
 const profileSection = document.getElementById('profileSection');
 const galleryWrap = document.querySelector('.gallery-wrap');
 const openChronicleHero = document.getElementById('openChronicleHero');
@@ -1294,24 +1659,27 @@ function setActiveTab(cat){
   tabAnime.classList.toggle('active', cat === 'anime');
   tabArtz.classList.toggle('active', cat === 'artz');
   tabProfile.classList.toggle('active', cat === 'profile');
+  tabSpecial.classList.toggle('active', cat === 'special');
   
   const mainSections = document.querySelectorAll('.hero, .quote-section, .gallery-wrap');
   
   if (cat === 'profile') {
     mainSections.forEach(s => s.style.display = 'none');
+    document.documentElement.classList.remove('feed-mode');
     profileSection.classList.add('active');
     updateProfileStats();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } else {
     mainSections.forEach(s => s.style.display = '');
     profileSection.classList.remove('active');
-    sectionLabel.textContent = cat === 'anime' ? 'Anime Posts' : 'Hari Artz';
+    sectionLabel.textContent = cat === 'anime' ? 'Anime Posts' : (cat === 'special' ? '⭐ Creator’s Special' : 'Hari Artz');
     render();
   }
 }
 
 tabAnime.addEventListener('click', () => setActiveTab('anime'));
 tabArtz.addEventListener('click', () => setActiveTab('artz'));
+tabSpecial.addEventListener('click', () => setActiveTab('special'));
 tabProfile.addEventListener('click', () => setActiveTab('profile'));
 if (openChronicleHero) openChronicleHero.addEventListener('click', () => setActiveTab('profile'));
 if (openChronicleContact) openChronicleContact.addEventListener('click', () => setActiveTab('profile'));
@@ -1327,6 +1695,7 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
   unlocked = !!session && session.user.email?.toLowerCase() === 'hariartzstudio@gmail.com';
   lockBtn.textContent = unlocked ? '🔓' : '🔒';
   if (!unlocked) uploadOverlay.classList.add('hidden');
+  if (posts.length && activeCat !== 'profile') render();
 });
 
 lockBtn.addEventListener('click', async () => {
@@ -1424,60 +1793,253 @@ function compressImage(file, maxDimension = 2560, quality = 0.92){
 
 document.getElementById('uploadSubmit').addEventListener('click', async () => {
   uploadError.textContent = '';
-  const rawFile = imgInput.files[0];
+  const files = Array.from(imgInput.files || []);
   const caption = capInput.value.trim();
   const category = catSelect.value;
+  const schedVal = document.getElementById('schedInput').value;
+  const special = document.getElementById('specialInput').checked;
+  const publishAt = schedVal ? new Date(schedVal).toISOString() : null;
   const submitBtn = document.getElementById('uploadSubmit');
 
-  if(!rawFile){
-    uploadError.textContent = 'Please choose an image.';
+  if(!files.length){
+    uploadError.textContent = 'Please choose at least one image.';
     return;
   }
-  if(rawFile.size > 12 * 1024 * 1024){
-    uploadError.textContent = 'Image is too large — please use one under 12MB.';
+  const tooBig = files.find(f => f.size > 12 * 1024 * 1024);
+  if(tooBig){
+    uploadError.textContent = `"${tooBig.name}" is too large — please use images under 12MB.`;
     return;
   }
 
-  submitBtn.textContent = 'Compressing...';
   submitBtn.disabled = true;
+  let done = 0;
+  let firstError = '';
+  for (let i = 0; i < files.length; i++) {
+    submitBtn.textContent = `Posting ${i + 1}/${files.length}...`;
+    try{
+      const file = await compressImage(files[i]);
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
+      const { error: uploadErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, file);
+      if(uploadErr) throw uploadErr;
+      const { data: urlData } = supabaseClient.storage.from(BUCKET).getPublicUrl(fileName);
+      const own = (perCaps.querySelector(`textarea[data-idx="${i}"]`) || {}).value;
+      const row = { category, caption: (own && own.trim()) || caption, image_url: urlData.publicUrl };
+      if(publishAt) row.publish_at = publishAt;
+      if(special) row.special = true;
+      const { error: insertErr } = await supabaseClient.from('posts').insert(row);
+      if(insertErr) throw insertErr;
+      done++;
+    }catch(e){
+      console.error('Upload error:', e);
+      if(!firstError) firstError = (e && (e.message || e.error_description || e.hint || e.statusText)) || JSON.stringify(e);
+    }
+  }
+  submitBtn.textContent = 'Post';
+  submitBtn.disabled = false;
 
-  try{
-    const file = await compressImage(rawFile);
-    submitBtn.textContent = 'Posting...';
-
-    const fileExt = 'jpg';
-    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
-
-    const { error: uploadErr } = await supabaseClient
-      .storage
-      .from(BUCKET)
-      .upload(fileName, file);
-    if(uploadErr) throw uploadErr;
-
-    const { data: urlData } = supabaseClient
-      .storage
-      .from(BUCKET)
-      .getPublicUrl(fileName);
-
-    const { error: insertErr } = await supabaseClient
-      .from('posts')
-      .insert({ category, caption, image_url: urlData.publicUrl });
-    if(insertErr) throw insertErr;
-
+  if(firstError){
+    uploadError.textContent = `Posted ${done} of ${files.length}. Error: ${firstError}` +
+      ((publishAt || special) ? ' (Scheduling and Creator’s Special need new columns — run supabase_setup.sql.)' : '');
+  }else{
     imgInput.value = '';
     capInput.value = '';
+    clearPerCaps();
+    document.getElementById('specialInput').checked = false;
+    document.getElementById('schedInput').value = '';
     uploadOverlay.classList.add('hidden');
+  }
+  if(done){
     await loadPosts();
     setActiveTab(category);
-  }catch(e){
-    const msg = (e && (e.message || e.error_description || e.hint || e.statusText)) || JSON.stringify(e);
-    console.error('Upload error:', msg, e);
-    uploadError.textContent = 'Error: ' + msg;
-  }finally{
-    submitBtn.textContent = 'Post';
-    submitBtn.disabled = false;
   }
 });
+
+/* ---- per-image descriptions ---- */
+const perCaps = document.getElementById('perCaps');
+function clearPerCaps() {
+  perCaps.querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src));
+  perCaps.innerHTML = '';
+  document.getElementById('capHint').textContent = '';
+}
+imgInput.addEventListener('change', () => {
+  clearPerCaps();
+  const files = Array.from(imgInput.files || []);
+  if (files.length < 2) return;
+  document.getElementById('capHint').textContent = '(used for images with no own description)';
+  files.forEach((f, i) => {
+    const row = document.createElement('div');
+    row.className = 'per-cap';
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(f);
+    img.alt = '';
+    const box = document.createElement('div');
+    box.style.flex = '1';
+    const name = document.createElement('small');
+    name.textContent = `${i + 1}. ${f.name}`;
+    const ta = document.createElement('textarea');
+    ta.placeholder = 'Description for this image...';
+    ta.dataset.idx = i;
+    box.append(name, ta);
+    row.append(img, box);
+    perCaps.appendChild(row);
+  });
+});
+
+/* ---- edit caption / pin ---- */
+async function updatePost(id, fields, okMsg) {
+  const { data, error } = await supabaseClient.from('posts').update(fields).eq('id', id).select('id');
+  if (error || !data || !data.length) {
+    const hint = ('pinned' in fields || 'special' in fields) ? ' (Run supabase_setup.sql to add the pinned column.)' : '';
+    showToast((error ? error.message : 'Update blocked by Supabase security policy (RLS).') + hint, false);
+    return false;
+  }
+  showToast(okMsg);
+  return true;
+}
+async function editCaption(id) {
+  const p = findPost(id);
+  if (!p) return;
+  const next = window.prompt('Edit caption:', p.caption || '');
+  if (next === null) return;
+  const caption = next.trim();
+  if (await updatePost(id, { caption }, 'Caption updated')) { p.caption = caption; render(); }
+}
+async function toggleSpecial(id) {
+  const p = findPost(id);
+  if (!p) return;
+  const special = !p.special;
+  if (await updatePost(id, { special }, special ? 'Added to Creator’s Special' : 'Removed from Creator’s Special')) { p.special = special; render(); }
+}
+async function togglePin(id) {
+  const p = findPost(id);
+  if (!p) return;
+  const pinned = !p.pinned;
+  if (await updatePost(id, { pinned }, pinned ? 'Pinned to top' : 'Unpinned')) { p.pinned = pinned; render(); }
+}
+
+/* ---- share ---- */
+async function sharePost(id) {
+  const p = findPost(id);
+  const url = location.href.split('#')[0] + '#post-' + id;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Hari Artz', text: (p && p.caption) || 'Check this out', url });
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); showToast('Link copied'); }
+  catch (e) { window.prompt('Copy this link:', url); }
+}
+function handleHash() {
+  const m = location.hash.match(/^#post-(.+)$/);
+  if (!m) return;
+  const id = decodeURIComponent(m[1]);
+  const p = findPost(id);
+  if (!p || (!unlocked && isScheduled(p))) return;
+  setActiveTab(p.category);
+  requestAnimationFrame(() => {
+    const el = document.getElementById('post-' + id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 2500);
+  });
+}
+window.addEventListener('hashchange', handleHash);
+
+/* ---- lightbox with prev/next ---- */
+let lbIndex = 0;
+const lbOverlay = document.getElementById('lightboxOverlay');
+function showLightbox(i) {
+  if (!currentList.length) return;
+  lbIndex = (i + currentList.length) % currentList.length;
+  const p = currentList[lbIndex];
+  document.getElementById('lightboxImg').src = p.image_url;
+  document.getElementById('lightboxCaption').textContent = p.caption || '';
+  document.getElementById('lbCount').textContent = `${lbIndex + 1} / ${currentList.length}`;
+  const multi = currentList.length > 1;
+  document.getElementById('lbPrev').style.display = multi ? '' : 'none';
+  document.getElementById('lbNext').style.display = multi ? '' : 'none';
+  lbOverlay.classList.remove('hidden');
+}
+document.getElementById('lbPrev').addEventListener('click', e => { e.stopPropagation(); showLightbox(lbIndex - 1); });
+document.getElementById('lbNext').addEventListener('click', e => { e.stopPropagation(); showLightbox(lbIndex + 1); });
+let touchX = null;
+lbOverlay.addEventListener('touchstart', e => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+lbOverlay.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 50) showLightbox(lbIndex + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+/* ---- keyboard: lightbox arrows + feed navigation ---- */
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (/INPUT|TEXTAREA|SELECT/.test(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!lbOverlay.classList.contains('hidden')) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); showLightbox(lbIndex + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); showLightbox(lbIndex - 1); }
+    return;
+  }
+  if (document.querySelector('.overlay:not(.hidden)')) return;
+  if (!grid.classList.contains('feed')) return;
+  const down = e.key === 'ArrowDown' || e.key === 'j' || e.key === 'PageDown';
+  const up = e.key === 'ArrowUp' || e.key === 'k' || e.key === 'PageUp';
+  if (!down && !up) return;
+  const cards = Array.from(grid.querySelectorAll('.card'));
+  const target = down
+    ? cards.find(c => c.getBoundingClientRect().top > 120)
+    : cards.slice().reverse().find(c => c.getBoundingClientRect().top < 70);
+  if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+});
+
+/* ---- sort ---- */
+sortBtns.forEach(b => b.addEventListener('click', () => {
+  if (sortMode === b.dataset.sort) return;
+  sortMode = b.dataset.sort;
+  try { localStorage.setItem('sortMode', sortMode); } catch (err) {}
+  render();
+}));
+
+/* ---- scheduled posts go live without reload ---- */
+setInterval(() => {
+  if (activeCat === 'profile' || !posts.some(p => p.publish_at)) return;
+  const key = getVisiblePosts(activeCat).map(p => p.id).join(',');
+  if (key !== lastKey) render();
+}, 60000);
+
+/* ---- stats (admin) ---- */
+function openStats() {
+  const list = posts;
+  const totalLikes = list.reduce((a, p) => a + (parseInt(p.likes) || 0), 0);
+  const top = list.slice().sort((a, b) => (parseInt(b.likes) || 0) - (parseInt(a.likes) || 0))[0];
+  const weeks = new Array(8).fill(0);
+  list.forEach(p => {
+    const w = Math.floor((Date.now() - new Date(p.created_at).getTime()) / (7 * 86400000));
+    if (w >= 0 && w < 8) weeks[w]++;
+  });
+  const ordered = weeks.slice().reverse();
+  const max = Math.max(1, ...ordered);
+  document.getElementById('statsBody').innerHTML = `
+    <div class="stat-grid">
+      <div><b>${list.length}</b><span>Posts</span></div>
+      <div><b>${formatLikes(totalLikes).replace('❤️ ', '')}</b><span>Total likes</span></div>
+      <div><b>${list.filter(isScheduled).length}</b><span>Scheduled</span></div>
+      <div><b>${list.filter(p => p.category === 'anime').length}</b><span>Anime</span></div>
+      <div><b>${list.filter(p => p.category === 'artz').length}</b><span>Hari Artz</span></div>
+      <div><b>${list.filter(p => p.pinned).length}</b><span>Pinned</span></div>
+    </div>
+    ${top ? `<div class="stat-title">Top post</div>
+    <div class="stat-top"><img src="${top.image_url}" alt=""><div>${formatLikes(top.likes || 0)}<br>${escapeHtml((top.caption || '(no caption)').slice(0, 90))}</div></div>` : ''}
+    <div class="stat-title">Posts per week (last 8 weeks)</div>
+    <div class="stat-weeks">${ordered.map(n => `<div class="bar" style="height:${Math.round(n / max * 100)}%"><em>${n || ''}</em></div>`).join('')}</div>
+    <div class="stat-labels">${ordered.map((_, i) => `<span>${i === 7 ? 'now' : '-' + (7 - i) + 'w'}</span>`).join('')}</div>`;
+  document.getElementById('statsOverlay').classList.remove('hidden');
+}
+document.getElementById('statsBtn').addEventListener('click', openStats);
+document.getElementById('statsClose').addEventListener('click', () => document.getElementById('statsOverlay').classList.add('hidden'));
+document.getElementById('statsOverlay').addEventListener('click', e => { if (e.target.id === 'statsOverlay') e.currentTarget.classList.add('hidden'); });
 
 const mailBtn = document.getElementById('mailBtn');
 const mailCopiedMsg = document.getElementById('mailCopiedMsg');
@@ -1497,7 +2059,7 @@ document.getElementById('lightboxOverlay').addEventListener('click', (e) => {
   if(e.target.id === 'lightboxOverlay') document.getElementById('lightboxOverlay').classList.add('hidden');
 });
 document.addEventListener('keydown', (e) => {
-  if(e.key === 'Escape') document.getElementById('lightboxOverlay').classList.add('hidden');
+  if(e.key === 'Escape'){ document.getElementById('lightboxOverlay').classList.add('hidden'); document.getElementById('statsOverlay').classList.add('hidden'); }
 });
 
 const contactForm = document.getElementById('contactForm');
@@ -1541,6 +2103,16 @@ contactForm.addEventListener('submit', async (e) => {
 });
 
 
+function setViewMode(mode){
+  viewMode = mode;
+  try { localStorage.setItem('animeView', mode); } catch (e) {}
+  render();
+  const top = document.querySelector('.gallery-wrap');
+  if (top) window.scrollTo({ top: top.offsetTop - 80, behavior: 'smooth' });
+}
+document.getElementById('viewGrid').addEventListener('click', () => setViewMode('grid'));
+document.getElementById('viewFeed').addEventListener('click', () => setViewMode('feed'));
+
 document.getElementById('searchBar').addEventListener('input', (e) => {
   searchQuery = e.target.value;
   render();
@@ -1548,6 +2120,7 @@ document.getElementById('searchBar').addEventListener('input', (e) => {
 syncAdminSession();
 loadPosts().then(() => {
   subscribeToLikes();
+  handleHash();
 });
 
 const glowLayer = document.querySelector('.glow-layer');
