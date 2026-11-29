@@ -1228,42 +1228,6 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let searchQuery = '';
 let viewMode = 'grid';
-let demoMode = (location.hash === '#demo');
-const DEMO_THEMES = [
-  ['Sakura Dusk', '#f15bb5', '#9b5de5'],
-  ['Neon Rooftop', '#4cc9f0', '#9b5de5'],
-  ['Golden Hour Blade', '#e8c766', '#f15bb5'],
-  ['Moonlit Shrine', '#4cc9f0', '#14110a'],
-  ['Crimson Sky', '#ff4d4d', '#9b5de5'],
-  ['Midnight Ramen', '#e8c766', '#4cc9f0'],
-  ['Starfall Girl', '#9b5de5', '#4cc9f0'],
-  ['Cyber Samurai', '#f15bb5', '#e8c766']
-];
-function demoImage(title, c1, c2, n) {
-  const stars = Array.from({length: 26}, (_, i) => {
-    const x = (i * 211 + n * 97) % 800, y = (i * 389 + n * 53) % 1000, r = 1 + (i % 3);
-    return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${0.25 + (i % 4) * 0.15}"/>`;
-  }).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
-    <rect width="800" height="1000" fill="url(#g)"/>${stars}
-    <circle cx="560" cy="300" r="130" fill="#fff" opacity="0.18"/>
-    <path d="M0 780 L170 560 L300 700 L470 480 L640 690 L800 560 L800 1000 L0 1000Z" fill="#0a0908" opacity="0.72"/>
-    <text x="400" y="880" text-anchor="middle" font-family="Georgia,serif" font-size="54" fill="#efe6cc">${title}</text>
-    <text x="400" y="935" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" letter-spacing="6" fill="#efe6cc" opacity="0.7">SAMPLE ${n}</text>
-  </svg>`;
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-}
-const demoPosts = DEMO_THEMES.map((t, i) => ({
-  id: 'demo-' + (i + 1),
-  category: 'anime',
-  caption: t[0] + ' — sample post ' + (i + 1) + ' to try the scroll view.',
-  image_url: demoImage(t[0], t[1], t[2], i + 1),
-  special: i < 3,
-  likes: (i + 1) * 17,
-  created_at: new Date(Date.now() - i * 86400000).toISOString()
-}));
-const isDemo = id => String(id).startsWith('demo-');
 
 let sortMode = 'newest';
 try { sortMode = localStorage.getItem('sortMode') || 'newest'; } catch (e) {}
@@ -1308,10 +1272,10 @@ function showToast(msg, ok = true) {
 const isScheduled = p => !!(p.publish_at && new Date(p.publish_at).getTime() > Date.now());
 const effDate = p => p.publish_at || p.created_at;
 const isNew = p => { const t = new Date(effDate(p)).getTime(); return t <= Date.now() && Date.now() - t < 7 * 86400000; };
-const findPost = id => posts.find(p => String(p.id) === String(id)) || demoPosts.find(p => String(p.id) === String(id));
+const findPost = id => posts.find(p => String(p.id) === String(id));
 
 function getVisiblePosts(cat) {
-  let list = (demoMode ? posts.concat(demoPosts) : posts).filter(p => cat === 'special' ? !!p.special : p.category === cat);
+  let list = posts.filter(p => cat === 'special' ? (!!p.special || !!p.pinned) : p.category === cat);
   if (!unlocked) list = list.filter(p => !isScheduled(p));
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
@@ -1358,18 +1322,8 @@ function showLikeError(msg) {
 async function handleLike(postId, btnEl) {
   if (btnEl.dataset.busy === '1') return;
 
-  const post = posts.find(p => String(p.id) === String(postId)) || demoPosts.find(p => String(p.id) === String(postId));
+  const post = posts.find(p => String(p.id) === String(postId));
   if (!post) return;
-  if (isDemo(post.id)) {
-    const key = String(post.id);
-    let liked = [];
-    try { liked = JSON.parse(localStorage.getItem('likedPosts') || '[]'); } catch (e) {}
-    const was = liked.includes(key);
-    post.likes = Math.max(0, (parseInt(post.likes) || 0) + (was ? -1 : 1));
-    setLikeButtons(post.id, !was, post.likes);
-    try { localStorage.setItem('likedPosts', JSON.stringify(was ? liked.filter(i => i !== key) : [...liked, key])); } catch (e) {}
-    return;
-  }
   btnEl.dataset.busy = '1';
 
   const idStr = String(post.id);
@@ -1522,7 +1476,7 @@ function render(){
     if(searchBar) searchBar.value = '';
   }
 
-  const animeLike = activeCat === 'anime' || activeCat === 'special';
+  const animeLike = activeCat === 'anime';
   const feedOn = animeLike && viewMode === 'feed';
   grid.classList.toggle('feed', feedOn);
   document.documentElement.classList.toggle('feed-mode', feedOn);
@@ -1543,14 +1497,6 @@ function render(){
     grid.innerHTML = '<div class="empty-state">' + (activeCat === 'special' && !searchQuery
       ? 'No special picks yet — the creator’s favourites will appear here.'
       : 'Nothing posted here yet — check back soon.') + '</div>';
-    if (animeLike && !searchQuery && !demoMode) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'pill solid'; b.textContent = 'Show sample images';
-      b.style.marginTop = '16px';
-      b.addEventListener('click', () => { demoMode = true; render(); });
-      grid.firstChild.appendChild(document.createElement('br'));
-      grid.firstChild.appendChild(b);
-    }
     return;
   }
   const likedPosts = JSON.parse(localStorage.getItem('likedPosts') || '[]');
@@ -1575,11 +1521,11 @@ function render(){
         <button class="like-btn ${isLiked ? 'liked' : ''}" data-post-id="${p.id}" onclick="handleLike('${p.id}', this)">
           ${formatLikes(p.likes || 0)}
         </button>
-        <button class="share-btn" data-share="${p.id}" aria-label="Share this post">⤴ Share</button>
+        ${activeCat !== 'special' ? `<button class="share-btn" data-share="${p.id}" aria-label="Share this post">⤴ Share</button>` : ''}
         <span class="date">${fmtDate(effDate(p))}</span>
       </div>
 
-      ${p.category === 'anime' ? `
+      ${p.category === 'anime' && activeCat !== 'special' ? `
         <div class="download-box">
           <div class="download-label">Download Post</div>
           <div class="download-btns">
@@ -1590,7 +1536,7 @@ function render(){
         </div>
       ` : ''}
 
-      ${unlocked && !isDemo(p.id) ? `
+      ${unlocked ? `
         <div class="meta" style="margin-top:10px; border-top:1px solid rgba(201,162,39,0.1); padding-top:8px;">
           <div class="admin-row">
             <button class="del-btn" data-edit="${p.id}">edit caption</button>
