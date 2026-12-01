@@ -1275,7 +1275,7 @@ const isNew = p => { const t = new Date(effDate(p)).getTime(); return t <= Date.
 const findPost = id => posts.find(p => String(p.id) === String(id));
 
 function getVisiblePosts(cat) {
-  let list = posts.filter(p => cat === 'special' ? (!!p.special || !!p.pinned) : p.category === cat);
+  let list = posts.filter(p => cat === 'special' ? !!p.special : p.category === cat);
   if (!unlocked) list = list.filter(p => !isScheduled(p));
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
