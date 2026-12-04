@@ -1493,6 +1493,10 @@ html[data-theme="light"] .ct-chip.no{color:#b3262c;border-color:#b3262c}
 .ct-lg{display:inline-flex;align-items:center;gap:8px;font-family:'Jost',sans-serif;font-weight:600;font-size:12px;letter-spacing:1px;color:var(--cream)}
 .ct-lg i{width:18px;height:18px;border-radius:5px;box-shadow:0 0 0 1px rgba(128,128,128,.5);flex:none}
 @media (max-width:760px){.ct-picker{grid-template-columns:minmax(0,1fr)}.ct-mixrow{gap:18px}}
+/* admin-only controls stay hidden for visitors until the owner logs in */
+.wcotd-admin.hidden,.wol-admin.hidden,.wcotd-admin .hidden,.wol-admin .hidden{display:none !important}
+#uploadOverlay .modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#uploadOverlay .modal-actions .btn{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:48px;padding:12px 10px;white-space:nowrap;text-align:center}
 body.welcome-on{overflow:hidden}
 
 /* header brand in Sacramento (thin script) */
@@ -1756,9 +1760,13 @@ html:not([data-theme="light"]) #wcHead .wc-hero.hero-legends .wc-tag{
 html[data-theme="light"] .cr-btn.nav-back{background:rgba(255,251,240,.96);color:#2A2418;border-color:#8A6500;font-weight:700;box-shadow:0 2px 10px rgba(90,70,10,.25), inset 0 0 8px rgba(166,124,0,.12)}
 html[data-theme="light"] .cr-btn.nav-back b{color:#8A6500}
 html[data-theme="light"] .cr-btn.nav-back:hover{background:#fff;box-shadow:0 3px 14px rgba(90,70,10,.38), inset 0 0 10px rgba(166,124,0,.2)}
+
+/* Creator's Special section removed: hidden everywhere (posts stay visible in their own tabs) */
+#tabSpecial,#spSub,#spWcPost,[data-special],.badge.star,label[for="specialInput"],label[for="specialOnlyInput"]{display:none !important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');</script>
 </head>
 <body>
 <div id="welcome" role="dialog" aria-label="Welcome to Studio Hari-Artz">
@@ -2472,8 +2480,10 @@ html[data-theme="light"] .cr-btn.nav-back:hover{background:#fff;box-shadow:0 3px
       <input type="datetime-local" id="schedInput">
       <div class="hint">Leave empty to post now. Each image can have its own description; the date applies to all.</div>
     </div>
+    <div class="up-prog" id="upProg" aria-live="polite"></div>
     <div class="error-msg" id="uploadError"></div>
     <div class="modal-actions">
+      <button class="btn secondary" id="adminLockBtn" type="button" title="Log out and hide all admin options">🔒 Lock admin</button>
       <button class="btn secondary" id="statsBtn" type="button">Stats</button>
       <button class="btn secondary" id="uploadCancel">Cancel</button>
       <button class="btn" id="uploadSubmit">Post</button>
@@ -2515,6 +2525,7 @@ html[data-theme="light"] .cr-btn.nav-back:hover{background:#fff;box-shadow:0 3px
     <div class="field"><label for="aqWhere">Show in</label><select id="aqWhere"><option value="main">Famous Anime Quotes</option><option value="both">Famous Anime Quotes + Creator’s Special</option><option value="only">Creator’s Special only</option></select></div>
     <div class="field"><label for="aqFile" id="aqFileLabel">Banner image</label><input type="file" id="aqFile" accept="image/*"><div class="hint2" id="aqFileHint">Use a wide banner (about 1610 × 628). When editing, leave empty to keep the current banner.</div></div>
     <div class="field"><label for="aqDark">Banner darkness: <span id="aqDarkVal">75</span>%</label><input type="range" id="aqDark" min="50" max="95" value="75"><div class="hint2">Higher = darker banner, easier to read the text.</div></div>
+    <div class="up-prog" id="aqProg" aria-live="polite"></div>
     <div class="error-msg" id="aqError"></div>
     <div class="modal-actions">
       <button class="btn secondary hidden" id="aqDelete" type="button" style="margin-right:auto">Delete</button>
@@ -2691,7 +2702,46 @@ html[data-theme="light"] .cr-btn.nav-back:hover{background:#fff;box-shadow:0 3px
 <script>
 const SUPABASE_URL = "https://mxxmooakselpxsfjqtto.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wX17MD6_VS4TPWxn6MFkEw_1bFr9pZw";
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+function showConnBanner() {
+  if (document.getElementById('connBanner')) return;
+  const d = document.createElement('div');
+  d.id = 'connBanner'; d.setAttribute('role', 'alert');
+  d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:100000;padding:10px 14px;background:#7a1f1f;color:#fff;font:600 13px Jost,sans-serif;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+  d.appendChild(document.createTextNode('Could not connect to the database, so some content may be missing. '));
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = 'Reload';
+  b.style.cssText = 'margin-left:8px;padding:4px 14px;border-radius:99px;border:1px solid #fff;background:transparent;color:#fff;font:inherit;cursor:pointer';
+  b.onclick = () => location.reload();
+  d.appendChild(b); document.body.appendChild(d);
+}
+function makeOfflineClient() {
+  const err = { message: 'Could not connect to the database. Please check your internet connection and reload the page.' };
+  const res = { data: null, error: err };
+  const q = () => { const o = {}; ['select','order','eq','neq','in','limit','single','maybeSingle','upsert','insert','update','delete','range','gte','lte'].forEach(k => o[k] = () => o); o.then = (a, b) => Promise.resolve(res).then(a, b); return o; };
+  const ch = () => { const c = { on: () => c, subscribe: () => c, unsubscribe() {} }; return c; };
+  return {
+    from: q, rpc: () => Promise.resolve(res), channel: ch, removeChannel() {},
+    auth: { getSession: () => Promise.resolve({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signInWithPassword: () => Promise.resolve({ data: { user: null, session: null }, error: err }), signOut: () => Promise.resolve({ error: null }) },
+    storage: { from: () => ({ upload: () => Promise.resolve({ data: null, error: err }), remove: () => Promise.resolve({ data: null, error: err }), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) }
+  };
+}
+let supabaseClient;
+try {
+  if (!window.supabase || !window.supabase.createClient) throw new Error('Supabase library did not load');
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} catch (e) {
+  console.error('Database connection unavailable:', e);
+  supabaseClient = makeOfflineClient();
+  showConnBanner();
+}
+/* retry a failed load a few times, then tell the visitor */
+const _retryCount = {};
+function retryLater(name, fn) {
+  _retryCount[name] = (_retryCount[name] || 0) + 1;
+  if (_retryCount[name] <= 3) setTimeout(() => { try { fn(); } catch (e) {} }, 4000 * _retryCount[name]);
+  else showConnBanner();
+}
+window.addEventListener('online', () => { try { loadPosts(); loadFavs(); loadQuotes(); } catch (e) {} });
 
 let searchQuery = '';
 let viewMode = 'grid';
@@ -2749,7 +2799,6 @@ function isWC(p) { return !!p && String(p.category || '').indexOf('wallcraft') =
 function getVisiblePosts(cat) {
   let list = posts.filter(p => cat === 'special' ? (!!p.special && (window.spSubMode === 'wallcraft' ? (isWC(p) && !isWL(p)) : window.spSubMode === 'legends' ? isWL(p) : !isWC(p))) : (cat === 'wallcraft' ? (window.wcSubMode === 'legends' ? (String(p.category).indexOf('wallcraft_legends_') === 0 && (!window.wlChip || window.wlChip === 'all' || p.category === 'wallcraft_legends_' + window.wlChip)) : p.category === 'wallcraft_' + (window.wcSubMode || 'mobile')) : p.category === cat));
   if (!unlocked) list = list.filter(p => !isScheduled(p));
-  if (cat !== 'special') list = list.filter(p => !p.special_only);
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
     list = list.filter(p => (p.caption || '').toLowerCase().includes(q));
@@ -2948,6 +2997,17 @@ function triggerDownload(url, quality) {
 }
 
 const BUCKET = "artwork-images";
+/* When something is deleted on the site, also delete its image file from Supabase Storage (frees space) */
+function removeStoredImage(url){
+  try{
+    if(!url || typeof url !== 'string') return;
+    var marker = '/object/public/' + BUCKET + '/';
+    var i = url.indexOf(marker); if(i < 0) return;
+    var path = decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
+    if(!path) return;
+    supabaseClient.storage.from(BUCKET).remove([path]).then(function(r){ if(r && r.error) console.warn('Image file not removed from storage (run supabase_storage_delete.sql):', r.error.message); }).catch(function(){});
+  }catch(e){}
+}
 let posts = [];
 let activeCat = "anime";
 let unlocked = false;
@@ -2983,7 +3043,8 @@ async function loadPosts(){
   }catch(e){
     const msg = (e && (e.message || e.error_description || e.hint)) || JSON.stringify(e);
     console.error('Load error:', msg, e);
-    grid.innerHTML = `<div class="empty-state" style="font-family:'Jost',sans-serif; font-size:14px; color:#E88A7A;">Could not load posts: ${escapeHtml(msg)}</div>`;
+    grid.innerHTML = `<div class="empty-state" style="font-family:'Jost',sans-serif; font-size:14px; color:#E88A7A;">Could not load posts: ${escapeHtml(msg)}. Retrying...</div>`;
+    retryLater('posts', loadPosts);
   }
 }
 
@@ -3032,7 +3093,7 @@ function render(){
       : 'Nothing posted here yet — check back soon.') + '</div>';
     return;
   }
-  const likedPosts = JSON.parse(localStorage.getItem('likedPosts') || '[]');
+  const likedPosts = (() => { try { const a = JSON.parse(localStorage.getItem('likedPosts') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
   
   filtered.forEach((p, idx) => {
     const isLiked = likedPosts.includes(String(p.id));
@@ -3107,9 +3168,11 @@ function render(){
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-id');
         try{
+          const gone = posts.find(p => String(p.id) === String(id));
           const { data, error } = await supabaseClient.from('posts').delete().eq('id', id).select('id');
           if(error) throw error;
           if(!data || !data.length) throw new Error('Delete blocked by Supabase security policy (run supabase_fix_delete.sql)');
+          removeStoredImage(gone && gone.image_url);
           posts = posts.filter(p => String(p.id) !== String(id));
           render();
           showToast('Post deleted');
@@ -3327,11 +3390,13 @@ document.getElementById('uploadSubmit').addEventListener('click', async () => {
   submitBtn.disabled = true;
   let done = 0;
   let firstError = '';
+  UpProg.init('upProg', files);
   for (let i = 0; i < files.length; i++) {
     submitBtn.textContent = `Posting ${i + 1}/${files.length}...`;
     try{
-      const file = await compressImage(files[i], category.indexOf('wallcraft') === 0 ? 4096 : 2560);
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
+      const file = await compressToTarget(files[i], sectionTargetBytes(category), { startDim: category.indexOf('wallcraft') === 0 ? 3840 : 2560, onProgress: pr => UpProg.compress(i, pr) });
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${imgExt(file)}`;
+      UpProg.uploading(i);
       const { error: uploadErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, file);
       if(uploadErr) throw uploadErr;
       const { data: urlData } = supabaseClient.storage.from(BUCKET).getPublicUrl(fileName);
@@ -3343,7 +3408,9 @@ document.getElementById('uploadSubmit').addEventListener('click', async () => {
       const { error: insertErr } = await supabaseClient.from('posts').insert(row);
       if(insertErr) throw insertErr;
       done++;
+      UpProg.done(i);
     }catch(e){
+      UpProg.fail(i, e);
       console.error('Upload error:', e);
       if(!firstError) firstError = (e && (e.message || e.error_description || e.hint || e.statusText)) || JSON.stringify(e);
     }
@@ -3355,6 +3422,8 @@ document.getElementById('uploadSubmit').addEventListener('click', async () => {
     uploadError.textContent = `Posted ${done} of ${files.length}. Error: ${firstError}` +
       ((publishAt || special) ? ' (Scheduling and Creator’s Special need new columns — run supabase_setup.sql and supabase_wallcraft.sql.)' : '');
   }else{
+    UpProg.summary();
+    await new Promise(r => setTimeout(r, 1800));
     imgInput.value = '';
     capInput.value = '';
     clearPerCaps();
@@ -3755,14 +3824,17 @@ async function loadFavs() {
   } catch (e) {
     console.warn('Favourite anime not loaded (run supabase_setup.sql):', e);
     userFavs = [];
+    retryLater('favs', loadFavs);
   }
   renderFavs();
 }
 
 async function deleteFav(id, name) {
   if (!window.confirm(`Remove "${name}" from favourites?`)) return;
+  const goneFav = userFavs.find(f => f.id === id);
   const { data, error } = await supabaseClient.from('favorite_anime').delete().eq('id', id).select('id');
   if (error || !data || !data.length) { showToast(error ? error.message : 'Delete blocked by Supabase security policy.', false); return; }
+  removeStoredImage(goneFav && goneFav.image_url);
   userFavs = userFavs.filter(f => f.id !== id);
   renderFavs();
   showToast('Removed');
@@ -3916,6 +3988,7 @@ async function loadQuotes() {
   } catch (e) {
     console.warn('Daily quotes not loaded (run supabase_setup.sql):', e);
     quotes = [];
+    retryLater('quotes', loadQuotes);
   }
   renderQuotes();
     loadAQ();
@@ -3990,6 +4063,7 @@ async function loadAQ() {
   } catch (e) {
     console.warn('Anime quotes not loaded (run supabase_anime_quotes.sql):', e);
     aqs = [];
+    retryLater('aq', loadAQ);
   }
   renderAQ();
   aqOpenFromHash();
@@ -4023,7 +4097,6 @@ function aqCard(q, inSpecial) {
     const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'del-btn'; b.textContent = label; b.addEventListener('click', fn); row.appendChild(b); };
     mk('edit', () => openAQModal(q));
     mk(q.pinned ? 'unpin' : 'pin', () => aqUpdate(q.id, { pinned: !q.pinned }, q.pinned ? 'Unpinned' : 'Pinned to top'));
-    mk(isSp ? '★ remove special' : '☆ make special', () => aqUpdate(q.id, isSp ? { special: false, special_only: false } : { special: true }, isSp ? 'Removed from Creator’s Special' : 'Added to Creator’s Special'));
     card.querySelector('.aq-body').appendChild(row);
   }
   item.dataset.aqId = q.id;
@@ -4211,7 +4284,7 @@ function renderAQ() {
   aqBuildTools('main', 'aqTools');
   aqBuildTools('sp', 'spTools');
   aqEl('aqAddBtn').classList.toggle('hidden', !unlocked);
-  const mainAll = aqSorted(aqs.filter(q => !q.special_only));
+  const mainAll = aqSorted(aqs.slice());
   aqRenderChips('main', 'aqTools', mainAll);
   const main = mainAll.filter(q => aqMatch(q, aqF.main));
   grid.innerHTML = '';
@@ -4358,16 +4431,20 @@ aqEl('aqSave').addEventListener('click', async () => {
   try {
     const row = { quote, anime, character, overlay: parseInt(aqEl('aqDark').value, 10) || 75, special: where !== 'main', special_only: where === 'only' };
     if (file) {
-      const ext = (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '');
-      const fileName = 'anime-quote-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.' + ext;
-      const { error: upErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, file);
+      UpProg.init('aqProg', [file]);
+      const small = await compressToTarget(file, 200 * 1024, { startDim: 1600, onProgress: pr => UpProg.compress(0, pr) });
+      UpProg.uploading(0);
+      const fileName = 'anime-quote-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.' + imgExt(small);
+      const { error: upErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, small);
       if (upErr) throw upErr;
       row.banner_url = supabaseClient.storage.from(BUCKET).getPublicUrl(fileName).data.publicUrl;
+      UpProg.done(0);
     }
     if (aqEditing) {
       const { data, error } = await supabaseClient.from('anime_quotes').update(row).eq('id', aqEditing.id).select('id');
       if (error) throw error;
       if (!data || !data.length) throw new Error('Update blocked by Supabase security policy.');
+      if (file && aqEditing.banner_url) removeStoredImage(aqEditing.banner_url);
     } else {
       const { error } = await supabaseClient.from('anime_quotes').insert(row);
       if (error) throw error;
@@ -4385,6 +4462,7 @@ aqEl('aqDelete').addEventListener('click', async () => {
   if (!aqEditing || !window.confirm('Delete this anime quote?')) return;
   const { data, error } = await supabaseClient.from('anime_quotes').delete().eq('id', aqEditing.id).select('id');
   if (error || !data || !data.length) { aqEl('aqError').textContent = error ? error.message : 'Delete blocked by Supabase security policy.'; return; }
+  removeStoredImage(aqEditing.banner_url);
   aqEl('aqOverlay').classList.add('hidden');
   await loadAQ();
   showToast('Deleted');
@@ -4463,6 +4541,7 @@ async function loadWcd() {
   } catch (e) {
     console.warn('Wallcraft of the day not loaded (run supabase_wallcraft.sql):', e);
     wcd = [];
+    retryLater('wcd', loadWcd);
   }
   renderWcd();
 }
@@ -4512,7 +4591,7 @@ wcEl('wcdSave').addEventListener('click', async () => {
   if (!file) { err.textContent = 'Please choose an image.'; return; }
   const btn = wcEl('wcdSave'); btn.disabled = true;
   try {
-    const small = await compressImage(file, 4096);
+    const small = await compressImage(file, 3840, 0.88);
     const fileName = 'wcotd-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.jpg';
     const { error: upErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, small);
     if (upErr) throw upErr;
@@ -4532,6 +4611,7 @@ wcEl('wcotdDel').addEventListener('click', async () => {
   if (!cur || !window.confirm('Delete this wallcraft of the day?')) return;
   const { data, error } = await supabaseClient.from('wallcraft_daily').delete().eq('id', cur.id).select('id');
   if (error || !data || !data.length) { showToast((error && error.message) || 'Delete blocked by Supabase security policy.', false); return; }
+  removeStoredImage(cur.image_url);
   await loadWcd();
   showToast('Deleted');
 });
@@ -4906,7 +4986,7 @@ wcEl('wcdDescSave').addEventListener('click', async () => {
   g('t10Clear').addEventListener('click',async function(){
     if(!confirm('Clear rank #'+editing+'?')) return;
     try{
-      var res=await supabaseClient.from('top10_anime').delete().eq('rank',editing); if(res.error) throw res.error;
+      var oldRow=rows[editing]; var res=await supabaseClient.from('top10_anime').delete().eq('rank',editing); if(res.error) throw res.error; removeStoredImage(oldRow&&oldRow.image_url);
       delete rows[editing]; close(); render(); if(typeof showToast==='function') showToast('Rank #'+editing+' cleared');
     }catch(e){ g('t10Error').textContent=(e&&e.message)||'Could not clear.'; }
   });
@@ -5064,6 +5144,7 @@ wcEl('wcdDescSave').addEventListener('click', async () => {
     var c=cur(); if(!c||!window.confirm('Delete this Wall of Legend?')) return;
     var r=await supabaseClient.from('legend_daily').delete().eq('id',c.id).select('id');
     if(r.error||!r.data||!r.data.length){ showToast((r.error&&r.error.message)||'Delete blocked by Supabase security policy.',false); return; }
+    removeStoredImage(c.image_url);
     await load(); showToast('Deleted');
   });
   /* re-render when the admin state changes, reload together with the other daily items */
@@ -5527,6 +5608,213 @@ wcEl('wcdDescSave').addEventListener('click', async () => {
     sync();
     setTimeout(function(){ window.scrollTo(0,e.y); },450);
   });
+})();
+</script>
+<script>
+/* Lock admin: log out from the admin panel and hide every admin option */
+(function(){
+  var btn=document.getElementById('adminLockBtn'); if(!btn) return;
+  btn.addEventListener('click',async function(){
+    btn.disabled=true;
+    try{ await supabaseClient.auth.signOut(); }catch(e){ console.warn('sign out',e); }
+    unlocked=false;
+    lockBtn.textContent='🔒';
+    uploadOverlay.classList.add('hidden');
+    try{ if(typeof renderWcd==='function') renderWcd(); }catch(e){}
+    try{ if(typeof render==='function' && posts.length && activeCat!=='profile' && activeCat!=='quotes') render(); }catch(e){}
+    if(typeof showToast==='function') showToast('Admin locked');
+    btn.disabled=false;
+  });
+})();
+</script>
+<script>(function(){var w=document.getElementById('aqWhere');if(w&&w.closest){var f=w.closest('.field');if(f)f.style.display='none';}})();</script>
+<script>
+/* ===== Network notice: shows in the middle of the page when the connection is lost or weak ===== */
+(function(){
+  var css=''+
+  '#netNotice{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,9,8,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}'+
+  '#netNotice.show{display:flex;animation:netIn .25s ease-out}'+
+  '@keyframes netIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}'+
+  '#netNotice .nn-card{width:min(92vw,380px);box-sizing:border-box;text-align:center;padding:22px 22px 24px;border-radius:20px;border:1px solid rgba(232,199,102,.55);background:rgba(20,17,13,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.55)}'+
+  '#netNotice svg{display:block;width:min(62%,210px);height:auto;margin:0 auto 6px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}'+
+  '#netNotice h2{margin:6px 0 8px;font-family:"Cinzel Decorative",serif;font-weight:700;font-size:clamp(20px,5vw,26px);letter-spacing:1.5px;color:#E8C766}'+
+  '#netNotice p{margin:0 0 18px;font-family:"Josefin Sans","Jost",sans-serif;font-weight:600;font-size:clamp(15px,3.6vw,17px);line-height:1.55;color:#EFE6CC}'+
+  '#netNotice .nn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}'+
+  '#netNotice button{font-family:"Jost",sans-serif;font-weight:600;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:11px 20px;border-radius:999px;border:1px solid #C9A227;background:transparent;color:#EFE6CC;cursor:pointer}'+
+  '#netNotice button.nn-go{background:linear-gradient(120deg,#C9A227,#E8C766);color:#14110A}'+
+  '#netNotice button:focus-visible{outline:2px solid #E8C766;outline-offset:2px}';
+  var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+
+  var icon='<svg viewBox="0 0 210 180" role="img" aria-label="Weak network warning">'+
+    '<defs><linearGradient id="nnRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A5C"/><stop offset="1" stop-color="#D81E14"/></linearGradient>'+
+    '<linearGradient id="nnOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9CD9A"/><stop offset="1" stop-color="#EDA862"/></linearGradient></defs>'+
+    '<g fill="none" stroke="url(#nnRed)" stroke-width="24" stroke-linecap="round">'+
+    '<path d="M22.8 72.8 A95 95 0 0 1 157.2 72.8"/><path d="M54.6 104.6 A50 50 0 0 1 125.4 104.6"/></g>'+
+    '<circle cx="90" cy="140" r="16" fill="url(#nnRed)"/>'+
+    '<g stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M118 52 L128 66"/><path d="M146 40 L148 56"/><path d="M174 52 L166 66"/><path d="M188 82 L172 84"/><path d="M104 74 L116 82"/></g>'+
+    '<path d="M150 72 L196 152 L104 152 Z" fill="url(#nnOr)" stroke="#1B1B1B" stroke-width="10" stroke-linejoin="round"/>'+
+    '<path d="M150 98 L150 124" stroke="#1B1B1B" stroke-width="11" stroke-linecap="round"/><circle cx="150" cy="138" r="6" fill="#1B1B1B"/></svg>';
+
+  var box=document.createElement('div'); box.id='netNotice'; box.setAttribute('role','alertdialog'); box.setAttribute('aria-live','assertive'); box.setAttribute('aria-labelledby','nnTitle');
+  box.innerHTML='<div class="nn-card">'+icon+'<h2 id="nnTitle">⚠️ Slow Network!</h2><p>Your connection is weak.<br>Please check your internet connection.</p>'+
+    '<div class="nn-row"><button type="button" class="nn-go" id="nnRetry">Try again</button><button type="button" id="nnClose">Close</button></div></div>';
+  document.body.appendChild(box);
+
+  var dismissed=false;
+  function show(){ if(dismissed) return; box.classList.add('show'); }
+  function hide(){ box.classList.remove('show'); }
+  function weak(){
+    var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+    if(!c) return false;
+    return /(^|-)2g$/.test(c.effectiveType||'') || (typeof c.downlink==='number' && c.downlink>0 && c.downlink<0.4);
+  }
+  function check(){
+    if(!navigator.onLine || weak()) show();
+    else { dismissed=false; if(box.classList.contains('show')){ hide(); if(typeof showToast==='function') showToast('Back online'); } }
+  }
+  document.getElementById('nnClose').addEventListener('click',function(){ dismissed=true; hide(); });
+  document.getElementById('nnRetry').addEventListener('click',function(){ location.reload(); });
+  window.addEventListener('offline',function(){ dismissed=false; show(); });
+  window.addEventListener('online',check);
+  var conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  if(conn&&conn.addEventListener) conn.addEventListener('change',check);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&box.classList.contains('show')){ dismissed=true; hide(); } });
+
+  /* the page's own "could not connect" banner is replaced by this notice */
+  var old=document.getElementById('connBanner'); if(old) old.remove();
+  try{ showConnBanner=function(){ show(); }; }catch(e){}
+  check();
+  window.showNetNotice=show;
+})();
+</script>
+<script>
+/* ===== Size-targeted image compressor =====
+   Anime 350 KB, Hari Artz 350 KB, Wallcraft Mobile 600 KB, Wallcraft PC 600 KB,
+   Wall of Legends 600 KB, Anime quote banner 200 KB.
+   An image already at or under its limit is uploaded untouched. A bigger one is shrunk
+   until it fits, keeping the highest quality and size that still fits. */
+(function(){
+  var KB=1024;
+  window.sectionTargetBytes=function(category){
+    category=String(category||'');
+    if(category==='anime'||category==='artz') return 350*KB;
+    if(category.indexOf('wallcraft')===0) return 600*KB;   /* mobile, PC and Wall of Legends */
+    return 350*KB;
+  };
+  window.imgExt=function(file){
+    var t=(file&&file.type)||'';
+    return t==='image/png'?'png':t==='image/webp'?'webp':t==='image/gif'?'gif':'jpg';
+  };
+  function load(file){
+    return new Promise(function(res,rej){
+      var url=URL.createObjectURL(file), img=new Image();
+      img.onload=function(){ URL.revokeObjectURL(url); res(img); };
+      img.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('Could not read this image')); };
+      img.src=url;
+    });
+  }
+  function encode(img,w,h,q){
+    return new Promise(function(res,rej){
+      var c=document.createElement('canvas'); c.width=w; c.height=h;
+      var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(img,0,0,w,h);
+      c.toBlob(function(b){ b?res(b):rej(new Error('Compression failed')); },'image/jpeg',q);
+    });
+  }
+  window.compressToTarget=async function(file,target,opts){
+    opts=opts||{};
+    if(file.size<=target && /^image\/(jpeg|png|webp|gif)$/.test(file.type)){ (opts.onProgress||function(){})({stage:'skip',size:file.size,target:target}); return file; }   /* already small enough: keep as is */
+    var cb=opts.onProgress||function(){};
+    cb({stage:'read',size:file.size});
+    var img=await load(file), W=img.naturalWidth||img.width, H=img.naturalHeight||img.height;
+    var start=opts.startDim||2560, scale=Math.min(1,start/Math.max(W,H)), best=null;
+    for(var round=0; round<14; round++){
+      var w=Math.max(1,Math.round(W*scale)), h=Math.max(1,Math.round(H*scale));
+      var lo=0.5, hi=0.92, lowest=await encode(img,w,h,lo);
+      cb({stage:'try',w:w,h:h,q:lo,size:lowest.size,target:target});
+      if(lowest.size<=target){
+        best=lowest;
+        var top=await encode(img,w,h,hi);
+        cb({stage:'try',w:w,h:h,q:hi,size:top.size,target:target});
+        if(top.size<=target) best=top;
+        else{
+          for(var i=0;i<5;i++){
+            var mid=(lo+hi)/2, b=await encode(img,w,h,mid);
+            cb({stage:'try',w:w,h:h,q:mid,size:b.size,target:target});
+            if(b.size<=target){ best=b; lo=mid; } else hi=mid;
+          }
+        }
+        break;
+      }
+      best=lowest;                       /* even the lowest quality is too big: make the picture smaller */
+      if(Math.max(w,h)<=500) break;
+      scale*=0.82;
+    }
+    cb({stage:'done',before:file.size,after:best.size,w:Math.max(1,Math.round(W*scale)),h:Math.max(1,Math.round(H*scale)),target:target});
+    return new File([best],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+  };
+})();
+</script>
+<script>
+/* ===== Conversion progress shown while posting ===== */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=''+
+  '.up-prog{display:grid;gap:8px;margin-top:12px;max-height:210px;overflow:auto}'+
+  '.up-prog:empty{display:none}'+
+  '.up-row{border:1px solid rgba(201,162,39,.5);border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.18)}'+
+  '.up-top{display:flex;justify-content:space-between;gap:10px;font-family:"Jost",sans-serif;font-weight:600;font-size:12px;letter-spacing:.8px;color:var(--cream)}'+
+  '.up-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}'+
+  '.up-state{white-space:nowrap;color:var(--gold-bright);text-transform:uppercase;letter-spacing:1px}'+
+  '.up-bar{height:6px;margin:7px 0 5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}'+
+  '.up-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#C9A227,#E8C766);transition:width .25s ease}'+
+  '.up-row.uploading .up-bar i{width:100%!important;background:linear-gradient(90deg,rgba(201,162,39,.25),#E8C766,rgba(201,162,39,.25));background-size:200% 100%;animation:upSlide 1s linear infinite}'+
+  '@keyframes upSlide{from{background-position:200% 0}to{background-position:0 0}}'+
+  '.up-row.ok .up-state{color:#5be08b}.up-row.bad .up-state{color:#ff7a7f}'+
+  'html[data-theme="light"] .up-row.ok .up-state{color:#17803c}html[data-theme="light"] .up-row.bad .up-state{color:#b3262c}'+
+  '.up-info{font-family:"Josefin Sans","Jost",sans-serif;font-weight:600;font-size:13px;line-height:1.4;color:var(--dim)}'+
+  '.up-sum{font-family:"Jost",sans-serif;font-weight:600;font-size:13px;letter-spacing:.8px;color:var(--gold-bright);padding:4px 2px}';
+  document.head.appendChild(st);
+
+  function fmt(b){ return b>=1048576?(b/1048576).toFixed(2)+' MB':Math.max(1,Math.round(b/1024))+' KB'; }
+  var rows=[], box=null, files=[], before=0, after=0;
+  function set(i,o){
+    var r=rows[i]; if(!r) return;
+    if(o.state!=null) r.state.textContent=o.state;
+    if(o.info!=null) r.info.innerHTML=o.info;
+    if(o.pct!=null) r.bar.style.width=Math.max(r.pct||0,o.pct)+'%', r.pct=Math.max(r.pct||0,o.pct);
+    if(o.cls!=null){ r.el.className='up-row '+o.cls; }
+  }
+  window.UpProg={
+    init:function(id,fs){
+      box=document.getElementById(id); if(!box) return;
+      box.innerHTML=''; rows=[]; files=fs; before=0; after=0;
+      fs.forEach(function(f){
+        var el=document.createElement('div'); el.className='up-row';
+        el.innerHTML='<div class="up-top"><span class="up-name"></span><span class="up-state">Waiting</span></div><div class="up-bar"><i></i></div><div class="up-info">'+fmt(f.size)+' original</div>';
+        el.querySelector('.up-name').textContent=f.name;
+        box.appendChild(el);
+        rows.push({el:el,state:el.querySelector('.up-state'),bar:el.querySelector('.up-bar i'),info:el.querySelector('.up-info'),pct:0});
+      });
+    },
+    compress:function(i,p){
+      if(!box||!rows[i]) return;
+      rows[i].el.scrollIntoView&&rows[i].el.scrollIntoView({block:'nearest'});
+      if(p.stage==='read') set(i,{state:'Reading',info:fmt(p.size)+' original',pct:6});
+      else if(p.stage==='skip'){ before+=p.size; after+=p.size; set(i,{state:'Kept as is',info:'Already under the '+fmt(p.target)+' limit ('+fmt(p.size)+'), so it is not changed',pct:60}); }
+      else if(p.stage==='try') set(i,{state:'Compressing',info:p.w+' × '+p.h+' px · quality '+Math.round(p.q*100)+'% · now '+fmt(p.size)+' (aim: under '+fmt(p.target)+')',pct:10+Math.round(60*Math.min(1,p.target/p.size))});
+      else if(p.stage==='done'){ before+=p.before; after+=p.after; set(i,{state:'Converted',info:fmt(p.before)+' → <b>'+fmt(p.after)+'</b> · '+Math.max(0,Math.round(100-p.after/p.before*100))+'% smaller · '+p.w+' × '+p.h+' px',pct:80}); }
+    },
+    uploading:function(i){ set(i,{state:'Uploading',cls:'uploading'}); },
+    done:function(i){ set(i,{state:'Saved ✓',cls:'ok',pct:100}); },
+    fail:function(i,e){ set(i,{state:'Failed',cls:'bad',info:((e&&(e.message||e.error_description))||'Could not post this image').toString().replace(/</g,'&lt;')}); },
+    summary:function(){
+      if(!box||!rows.length) return;
+      var d=document.createElement('div'); d.className='up-sum';
+      d.textContent='Done: '+rows.length+(rows.length>1?' images':' image')+' · '+fmt(before)+' → '+fmt(after)+(before>after?' ('+Math.round(100-after/before*100)+'% saved)':'');
+      box.appendChild(d);
+      if(d.scrollIntoView) d.scrollIntoView({block:'nearest'});
+    }
+  };
 })();
 </script>
 </body>
