@@ -3481,31 +3481,83 @@ async function tryUnlock() {
 document.getElementById('uploadCancel').addEventListener('click', () => uploadOverlay.classList.add('hidden'));
 uploadOverlay.addEventListener('click', (e) => { if(e.target === uploadOverlay) uploadOverlay.classList.add('hidden'); });
 
-function compressImage(file, maxDimension = 2560, quality = 0.92){
+/* ===== Image compressor =====
+   Target sizes: Anime 350 KB, Hari Artz 350 KB, Wallcrafts 600 KB, Anime-quote banners 200 KB.
+   An image already at or under its target is uploaded as it is; a bigger one is compressed until it fits. */
+const IMG_TARGET = { anime: 350 * 1024, artz: 350 * 1024, wallcraft: 600 * 1024, banner: 200 * 1024 };
+function targetForCategory(cat){
+  cat = String(cat || '');
+  if(cat.indexOf('wallcraft') === 0) return IMG_TARGET.wallcraft;
+  if(cat === 'artz') return IMG_TARGET.artz;
+  return IMG_TARGET.anime;
+}
+function fmtBytes(b){ return b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB' : Math.round(b / 1024) + ' KB'; }
+function imgExt(f){
+  const t = (f && f.type) || '';
+  return t === 'image/png' ? 'png' : t === 'image/webp' ? 'webp' : t === 'image/gif' ? 'gif' : 'jpg';
+}
+function imgToast(msg){
+  try{
+    let t = document.getElementById('imgToast');
+    if(!t){
+      t = document.createElement('div'); t.id = 'imgToast'; t.setAttribute('role', 'status');
+      t.style.cssText = 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:100005;max-width:92vw;padding:10px 16px;border-radius:12px;background:#15120B;color:#F4EFE0;border:1px solid #C9A227;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5);text-align:center;transition:opacity .3s';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg; t.style.opacity = '1';
+    clearTimeout(window.__imgToastT);
+    window.__imgToastT = setTimeout(function(){ t.style.opacity = '0'; }, 4200);
+  }catch(e){}
+}
+function compressImage(file, maxDimension = 2560, quality = 0.92, targetBytes = 0){
   return new Promise((resolve, reject) => {
+    if(targetBytes && file.size <= targetBytes && /^image\/(jpeg|png|webp|gif)$/.test(file.type)){
+      imgToast('Already under ' + fmtBytes(targetBytes) + ' (' + fmtBytes(file.size) + ') — uploaded as it is');
+      resolve(file); return;
+    }
     const img = new Image();
     const reader = new FileReader();
     reader.onload = (e) => { img.src = e.target.result; };
     reader.onerror = reject;
-    img.onload = () => {
-      let { width, height } = img;
-      if(width > maxDimension || height > maxDimension){
-        if(width > height){
-          height = Math.round(height * (maxDimension / width));
-          width = maxDimension;
-        }else{
-          width = Math.round(width * (maxDimension / height));
-          height = maxDimension;
+    img.onload = async () => {
+      try{
+        const natW = img.naturalWidth || img.width, natH = img.naturalHeight || img.height;
+        const render = (dim, q) => new Promise(res => {
+          const sc = Math.min(1, dim / Math.max(natW, natH));
+          const w = Math.max(1, Math.round(natW * sc)), h = Math.max(1, Math.round(natH * sc));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+          c.toBlob(res, 'image/jpeg', q);
+        });
+        const wrap = (blob) => new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
+        if(!targetBytes){
+          const b = await render(maxDimension, quality);
+          if(!b){ reject(new Error('Compression failed')); return; }
+          resolve(wrap(b)); return;
         }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-      canvas.toBlob((blob) => {
-        if(!blob){ reject(new Error('Compression failed')); return; }
-        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
-      }, 'image/jpeg', quality);
+        const MINQ = 0.6, MINDIM = 640;
+        let dim = Math.min(maxDimension, Math.max(natW, natH)), best = null, fits = false;
+        for(;;){
+          const top = await render(dim, quality);
+          if(!top){ reject(new Error('Compression failed')); return; }
+          if(top.size <= targetBytes){ best = top; fits = true; break; }
+          const low = await render(dim, MINQ);
+          if(low && low.size <= targetBytes){
+            best = low; fits = true;
+            let lo = MINQ, hi = quality;
+            for(let k = 0; k < 6; k++){
+              const mid = (lo + hi) / 2, bm = await render(dim, mid);
+              if(bm && bm.size <= targetBytes){ best = bm; lo = mid; } else { hi = mid; }
+            }
+            break;
+          }
+          if(low && (!best || low.size < best.size)) best = low;
+          if(dim <= MINDIM) break;
+          dim = Math.max(MINDIM, Math.round(dim * 0.88));
+        }
+        imgToast('Compressed ' + fmtBytes(file.size) + ' → ' + fmtBytes(best.size) + (fits ? '' : ' (smallest possible; target ' + fmtBytes(targetBytes) + ')'));
+        resolve(wrap(best));
+      }catch(err){ reject(err); }
     };
     img.onerror = reject;
     reader.readAsDataURL(file);
@@ -3534,14 +3586,18 @@ document.getElementById('uploadSubmit').addEventListener('click', async () => {
   }
 
   submitBtn.disabled = true;
+  submitBtn.textContent = 'Checking…';
+  const skipIdx = await checkDuplicates(files, msg => { submitBtn.textContent = msg; });
+  if(skipIdx === null){ submitBtn.textContent = 'Post'; submitBtn.disabled = false; return; }
   let done = 0;
   let firstError = '';
   for (let i = 0; i < files.length; i++) {
+    if(skipIdx.has(i)) continue;
     submitBtn.textContent = `Posting ${i + 1}/${files.length}...`;
     try{
       const isWall = category.indexOf('wallcraft') === 0;
-      const file = await compressImage(files[i], isWall ? 2048 : 1600, isWall ? 0.88 : 0.85);
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
+      const file = await compressImage(files[i], isWall ? 2048 : 1600, isWall ? 0.88 : 0.85, targetForCategory(category));
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${imgExt(file)}`;
       const { error: uploadErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, file);
       if(uploadErr) throw uploadErr;
       const { data: urlData } = supabaseClient.storage.from(BUCKET).getPublicUrl(fileName);
@@ -3560,9 +3616,10 @@ document.getElementById('uploadSubmit').addEventListener('click', async () => {
   }
   submitBtn.textContent = 'Post';
   submitBtn.disabled = false;
+  if(skipIdx.size && typeof showToast === 'function') showToast('Skipped ' + skipIdx.size + ' duplicate' + (skipIdx.size > 1 ? 's' : ''));
 
   if(firstError){
-    uploadError.textContent = `Posted ${done} of ${files.length}. Error: ${firstError}` +
+    uploadError.textContent = `Posted ${done} of ${files.length - skipIdx.size}. Error: ${firstError}` +
       ((publishAt || special) ? ' (Scheduling and Creator’s Special need new columns — run supabase_setup.sql and supabase_wallcraft.sql.)' : '');
   }else{
     imgInput.value = '';
@@ -4057,8 +4114,8 @@ document.getElementById('favSave').addEventListener('click', async () => {
       rating
     };
     if (file) {
-      const small = await compressImage(file, 1600, 0.92);
-      const fileName = `fav-${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
+      const small = await compressImage(file, 1600, 0.92, IMG_TARGET.anime);
+      const fileName = `fav-${Date.now()}-${Math.random().toString(36).slice(2)}.${imgExt(small)}`;
       const { error: upErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, small);
       if (upErr) throw upErr;
       payload.poster_url = supabaseClient.storage.from(BUCKET).getPublicUrl(fileName).data.publicUrl;
@@ -4607,8 +4664,8 @@ aqEl('aqSave').addEventListener('click', async () => {
   try {
     const row = { quote, anime, character, overlay: parseInt(aqEl('aqDark').value, 10) || 75, special: where !== 'main', special_only: false };
     if (file) {
-      const small = await compressImage(file, 1400, 0.82);
-      const fileName = 'anime-quote-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.jpg';
+      const small = await compressImage(file, 1400, 0.82, IMG_TARGET.banner);
+      const fileName = 'anime-quote-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.' + imgExt(small);
       const { error: upErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, small);
       if (upErr) throw upErr;
       row.banner_url = supabaseClient.storage.from(BUCKET).getPublicUrl(fileName).data.publicUrl;
@@ -4769,8 +4826,8 @@ wcEl('wcdSave').addEventListener('click', async () => {
       image_url = window.wcdPicked.image_url;
       kind = window.wcdPicked.category === 'wallcraft_pc' ? 'pc' : 'mobile';
     } else {
-      const small = await compressImage(file, 2048, 0.88);
-      const fileName = 'wcotd-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.jpg';
+      const small = await compressImage(file, 2048, 0.88, IMG_TARGET.wallcraft);
+      const fileName = 'wcotd-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.' + imgExt(small);
       const { error: upErr } = await supabaseClient.storage.from(BUCKET).upload(fileName, small);
       if (upErr) throw upErr;
       image_url = supabaseClient.storage.from(BUCKET).getPublicUrl(fileName).data.publicUrl;
@@ -5164,8 +5221,8 @@ wcEl('wcdDescSave').addEventListener('click', async () => {
       var url=cur.image_url||null;
       if(picked) url=picked.image_url;
       if(file){
-        var small=await compressImage(file,1600,0.92);
-        var fn='top10-'+editing+'-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.jpg';
+        var small=await compressImage(file,1600,0.92,IMG_TARGET.anime);
+        var fn='top10-'+editing+'-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+imgExt(small);
         var up=await supabaseClient.storage.from(BUCKET).upload(fn,small); if(up.error) throw up.error;
         url=supabaseClient.storage.from(BUCKET).getPublicUrl(fn).data.publicUrl;
       }
@@ -5317,8 +5374,8 @@ wcEl('wcdDescSave').addEventListener('click', async () => {
       var url;
       if(pickMode){ url=window.wolPicked.image_url; }
       else{
-        var small=await compressImage(file,1600,0.85);
-        var fn='legend-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.jpg';
+        var small=await compressImage(file,1600,0.85,IMG_TARGET.wallcraft);
+        var fn='legend-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+imgExt(small);
         var up=await supabaseClient.storage.from(BUCKET).upload(fn,small); if(up.error) throw up.error;
         url=supabaseClient.storage.from(BUCKET).getPublicUrl(fn).data.publicUrl;
       }
@@ -6508,5 +6565,148 @@ html[data-theme="light"] #floatView{color:#fff}
 /* Favourite anime in Scroll view: posters side by side with no gap */
 .fav-row.fav-scroll{gap:0 !important}
 </style>
+<script id="imgHintJS">
+(function(){
+  function addHint(inputId, getText){
+    var el=document.getElementById(inputId); if(!el) return null;
+    var h=document.createElement('div'); h.className='hint2'; h.id=inputId+'Compress';
+    h.textContent=getText(); el.insertAdjacentElement('afterend',h); return {h:h,get:getText};
+  }
+  var main=addHint('imgInput',function(){
+    var c=(document.getElementById('catSelect')||{}).value||'anime';
+    return 'Images over '+fmtBytes(targetForCategory(c))+' are compressed automatically; smaller ones are uploaded as they are.';
+  });
+  var cs=document.getElementById('catSelect');
+  if(cs&&main) cs.addEventListener('change',function(){ main.h.textContent=main.get(); });
+  addHint('aqFile',function(){return 'Images over '+fmtBytes(IMG_TARGET.banner)+' are compressed automatically; smaller ones are uploaded as they are.';});
+  addHint('wolFile',function(){return 'Images over '+fmtBytes(IMG_TARGET.wallcraft)+' are compressed automatically; smaller ones are uploaded as they are.';});
+  addHint('wcdFile',function(){return 'Images over '+fmtBytes(IMG_TARGET.wallcraft)+' are compressed automatically; smaller ones are uploaded as they are.';});
+  addHint('favFile',function(){return 'Images over '+fmtBytes(IMG_TARGET.anime)+' are compressed automatically; smaller ones are uploaded as they are.';});
+  addHint('t10File',function(){return 'Images over '+fmtBytes(IMG_TARGET.anime)+' are compressed automatically; smaller ones are uploaded as they are.';});
+})();
+</script>
+<script>
+/* ===== Duplicate check: warns before the same picture is posted twice ===== */
+(function(){
+  var KEY='hz_dhash_v1', NEAR=5;               /* up to 5 of 64 differing bits counts as the same picture */
+  var cache={}; try{ cache=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ cache={}; }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(cache)); }catch(e){} }
+
+  function hashFromImage(img){
+    var c=document.createElement('canvas'); c.width=9; c.height=8;
+    var x=c.getContext('2d',{willReadFrequently:true}); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
+    x.drawImage(img,0,0,9,8);
+    var d=x.getImageData(0,0,9,8).data, g=[];
+    for(var i=0;i<72;i++) g.push(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]);
+    var bits='';
+    for(var r=0;r<8;r++) for(var k=0;k<8;k++) bits+=(g[r*9+k]>g[r*9+k+1])?'1':'0';
+    var hex=''; for(var j=0;j<64;j+=4) hex+=parseInt(bits.substr(j,4),2).toString(16);
+    return hex;
+  }
+  function loadImg(src,cors){
+    return new Promise(function(res,rej){
+      var im=new Image(); if(cors) im.crossOrigin='anonymous';
+      im.onload=function(){ res(im); }; im.onerror=function(){ rej(new Error('load')); }; im.src=src;
+    });
+  }
+  async function hashFile(file){
+    var url=URL.createObjectURL(file);
+    try{ return hashFromImage(await loadImg(url,false)); } finally{ URL.revokeObjectURL(url); }
+  }
+  async function hashUrl(url){
+    if(cache[url]) return cache[url];
+    var h=hashFromImage(await loadImg(url,true)); cache[url]=h; return h;
+  }
+  function dist(a,b){
+    var n=0; for(var i=0;i<16;i++){ var v=parseInt(a[i],16)^parseInt(b[i],16); while(v){ n+=v&1; v>>=1; } } return n;
+  }
+  function nice(cat){
+    cat=String(cat||'');
+    if(cat==='anime') return 'Anime';
+    if(cat==='artz') return 'Hari Artz';
+    if(cat==='wallcraft_mobile') return 'Wallcraft (Mobile)';
+    if(cat==='wallcraft_pc') return 'Wallcraft (PC)';
+    if(cat.indexOf('wallcraft_legends')===0) return 'Wall of Legends';
+    return cat.replace(/_/g,' ');
+  }
+  function when(p){ try{ return p.created_at?new Date(p.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''; }catch(e){ return ''; } }
+
+  var st=document.createElement('style');
+  st.textContent='#dupBox{position:fixed;inset:0;z-index:100010;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}'+
+  '#dupBox .dp-card{width:min(94vw,520px);max-height:88vh;overflow:auto;box-sizing:border-box;padding:20px;border:1px solid var(--gold,#C9A227);border-radius:16px;background:var(--card,#14110d);color:var(--cream,#EFE6CC);box-shadow:0 14px 40px rgba(0,0,0,.6)}'+
+  '#dupBox h3{margin:0 0 4px;font-family:"Cinzel Decorative",serif;font-size:19px;letter-spacing:1px;color:var(--gold-bright,#E8C766)}'+
+  '#dupBox p{margin:0 0 12px;font-family:"Josefin Sans","Jost",sans-serif;font-weight:600;font-size:15px;line-height:1.5;color:var(--dim,#A89A78)}'+
+  '#dupBox .dp-row{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:8px;border:1px solid rgba(201,162,39,.45);border-radius:12px}'+
+  '#dupBox .dp-row img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none;background:#000}'+
+  '#dupBox .dp-vs{font-size:18px;color:var(--gold-bright,#E8C766);flex:none}'+
+  '#dupBox .dp-txt{min-width:0;font-family:"Jost",sans-serif;font-weight:600;font-size:13px;line-height:1.4;color:var(--cream,#EFE6CC);word-break:break-word}'+
+  '#dupBox .dp-txt small{display:block;color:var(--dim,#A89A78);font-weight:500}'+
+  '#dupBox .dp-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}'+
+  '#dupBox .dp-btns button{font-family:"Jost",sans-serif;font-weight:600;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;padding:12px 8px;border:1px solid var(--gold,#C9A227);background:transparent;color:var(--cream,#EFE6CC);cursor:pointer}'+
+  '#dupBox .dp-btns .dp-main{grid-column:1/3;background:linear-gradient(120deg,#C9A227,#E8C766);color:#14110A}';
+  document.head.appendChild(st);
+
+  function ask(items){
+    return new Promise(function(resolve){
+      var box=document.createElement('div'); box.id='dupBox'; box.setAttribute('role','alertdialog');
+      var rows=items.map(function(it){
+        return '<div class="dp-row"><img src="'+it.newUrl+'" alt=""><span class="dp-vs">≈</span>'+
+          (it.oldUrl?'<img src="'+it.oldUrl+'" alt="">':'')+
+          '<div class="dp-txt">'+it.name.replace(/</g,'&lt;')+'<small>'+it.note+'</small></div></div>';
+      }).join('');
+      box.innerHTML='<div class="dp-card"><h3>Possible duplicate'+(items.length>1?'s':'')+'</h3>'+
+        '<p>'+(items.length>1?items.length+' of the pictures you chose look':'This picture looks')+' the same as one already posted.</p>'+rows+
+        '<div class="dp-btns"><button type="button" class="dp-main" data-a="skip">Skip the duplicate'+(items.length>1?'s':'')+'</button>'+
+        '<button type="button" data-a="all">Post anyway</button><button type="button" data-a="cancel">Cancel</button></div></div>';
+      function done(v){ items.forEach(function(it){ URL.revokeObjectURL(it.newUrl); }); box.remove(); resolve(v); }
+      box.addEventListener('click',function(e){
+        var a=e.target.getAttribute&&e.target.getAttribute('data-a'); if(!a) return;
+        done(a==='skip'?items.map(function(it){ return it.idx; }):a==='all'?[]:null);
+      });
+      document.body.appendChild(box);
+      var f=box.querySelector('.dp-main'); if(f) f.focus();
+    });
+  }
+
+  /* returns a Set of file positions to skip, or null if the upload was cancelled */
+  window.checkDuplicates=async function(files,statusFn){
+    try{
+      var list=(typeof posts!=='undefined'?posts:[]).filter(function(p){ return p&&p.image_url; });
+      var hashes=[], i;
+      for(i=0;i<files.length;i++){ try{ hashes.push(await hashFile(files[i])); }catch(e){ hashes.push(null); } }
+      var olds=[], n=0, todo=list.filter(function(p){ return !cache[p.image_url]; }).length;
+      for(i=0;i<list.length;i++){
+        var p=list[i], h=null;
+        try{
+          if(!cache[p.image_url]&&statusFn) statusFn('Checking '+(++n)+'/'+todo+'…');
+          h=await hashUrl(p.image_url);
+        }catch(e){ h=null; }
+        if(h) olds.push({post:p,h:h});
+      }
+      save();
+      var found=[];
+      files.forEach(function(f,idx){
+        if(!hashes[idx]) return;
+        var best=null,bd=99;
+        olds.forEach(function(o){ var d=dist(hashes[idx],o.h); if(d<bd){ bd=d; best=o; } });
+        if(best&&bd<=NEAR){
+          found.push({idx:idx,name:f.name,newUrl:URL.createObjectURL(f),oldUrl:best.post.image_url,
+            note:'Already posted in '+nice(best.post.category)+(when(best.post)?' on '+when(best.post):'')});
+          return;
+        }
+        for(var j=0;j<idx;j++){
+          if(hashes[j]&&dist(hashes[idx],hashes[j])<=NEAR){
+            found.push({idx:idx,name:f.name,newUrl:URL.createObjectURL(f),oldUrl:null,note:'You selected this picture twice ("'+files[j].name+'")'});
+            return;
+          }
+        }
+      });
+      if(!found.length) return new Set();
+      var r=await ask(found);
+      return r===null?null:new Set(r);
+    }catch(e){ console.warn('duplicate check skipped',e); return new Set(); }
+  };
+})();
+</script>
 </body>
 </html>
