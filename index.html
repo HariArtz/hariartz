@@ -6417,5 +6417,13 @@ img.net-broken{object-fit:contain;background:rgba(201,162,39,.08);padding:12px;b
 })();
 </script>
 <style id="cfEmailCSS">#cfEmail.cf-bad{border-color:#E88A7A !important;box-shadow:0 0 0 2px rgba(232,138,122,.25)}</style>
+<style id="lightQuoteFix">
+/* Light theme: quote cards keep a dark photo background, so their text must use the same bright gold as dark mode */
+html[data-theme="light"] .aq-card .aq-char,
+html[data-theme="light"] .aq-card .aq-char *{color:#E8C766 !important}
+html[data-theme="light"] .aq-card .aq-anime{color:#D9CDAA !important}
+html[data-theme="light"] .aq-card .aqotd-label{color:#E8C766 !important}
+html[data-theme="light"] .aq-card .aq-text{color:#fff !important}
+</style>
 </body>
 </html>
