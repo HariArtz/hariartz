@@ -6431,5 +6431,82 @@ html[data-theme="light"] .aq-card .aq-anime{color:#D9CDAA !important}
 html[data-theme="light"] .aq-card .aqotd-label{color:#E8C766 !important}
 html[data-theme="light"] .aq-card .aq-text{color:#fff !important}
 </style>
+<style id="floatViewCSS">
+#floatView{position:fixed;right:14px;bottom:18px;z-index:9000;display:none;align-items:center;gap:8px;
+  padding:11px 18px;border-radius:999px;border:1px solid var(--gold,#C9A227);cursor:pointer;
+  background:var(--gold,#C9A227);color:#14110A;font:700 13px/1 'Jost',system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;
+  box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 14px rgba(232,199,102,.45);-webkit-tap-highlight-color:transparent}
+html[data-theme="light"] #floatView{color:#fff}
+#floatView.show{display:inline-flex;animation:fvIn .25s ease}
+#floatView svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#floatView:active{transform:scale(.96)}
+@keyframes fvIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#floatView.show{animation:none}}
+</style>
+<script id="floatViewJS">
+/* Floating Grid / Scroll switch: shown once the visitor has scrolled past the real toggle.
+   Covers (1) the posts pages (Anime, Hari Artz, Wallcraft, Special) and (2) Profile > Creator's favourite anime. */
+(function(){
+  var ICON_GRID='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg>';
+  var ICON_FEED='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="7" rx="1.2"/><rect x="5" y="13.5" width="14" height="7" rx="1.2"/></svg>';
+  var btn=document.createElement('button');
+  btn.id='floatView';btn.type='button';
+  document.body.appendChild(btn);
+  var ticking=false, cur=null;
+  function $(id){ return document.getElementById(id); }
+  var CTX=[
+    { toggle:function(){return $('viewToggle')}, area:function(){return document.querySelector('.gallery-wrap')},
+      isFeed:function(){var f=$('viewFeed');return !!(f&&f.classList.contains('active'))},
+      go:function(feed){var t=$(feed?'viewGrid':'viewFeed');if(t)t.click()} },
+    { toggle:function(){return $('favView')}, area:function(){var t=$('favView');return t&&(t.closest('.pf-block')||t.parentElement)},
+      isFeed:function(){var f=document.querySelector('#favView [data-fv="scroll"]');return !!(f&&f.classList.contains('active'))},
+      go:function(feed){var t=document.querySelector('#favView [data-fv="'+(feed?'grid':'scroll')+'"]');if(t)t.click()} }
+  ];
+  function visible(e){ return !!e && e.offsetParent!==null; }
+  function pick(){
+    for(var i=0;i<CTX.length;i++){
+      var c=CTX[i],tg=c.toggle(),ar=c.area();
+      if(!visible(tg)||!visible(ar)||tg.classList.contains('hidden')) continue;
+      var tb=tg.getBoundingClientRect().bottom, ab=ar.getBoundingClientRect().bottom;
+      if(tb<0 && ab>140) return c;   /* scrolled past the toggle but still inside that section */
+    }
+    return null;
+  }
+  function update(){
+    ticking=false;
+    var c=pick();
+    if(c&&document.querySelector('.overlay:not(.hidden)')) c=null;   /* not over a popup or lightbox */
+    cur=c;
+    if(c){
+      var feed=c.isFeed(), label=feed?'Grid view':'Scroll view';
+      if(btn.dataset.l!==label){ btn.dataset.l=label; btn.innerHTML=(feed?ICON_GRID:ICON_FEED)+'<span>'+label+'</span>'; btn.setAttribute('aria-label','Switch to '+label); }
+    }
+    btn.classList.toggle('show',!!c);
+  }
+  function req(){ if(!ticking){ ticking=true; requestAnimationFrame(update); } }
+  btn.addEventListener('click',function(){
+    if(!cur) return;
+    var c=cur, feed=c.isFeed();
+    c.go(feed);
+    if(c!==CTX[0]){ var t=c.toggle(); if(t) t.scrollIntoView({behavior:'smooth',block:'center'}); }
+    setTimeout(update,400);
+  });
+  window.addEventListener('scroll',req,{passive:true});
+  window.addEventListener('resize',req);
+  document.addEventListener('click',function(){ setTimeout(req,120); },true);
+  setInterval(update,1500);
+})();
+</script>
+<style id="feedNoGapCSS">
+/* Scroll view: frames stacked edge to edge, no gaps */
+.grid.feed{gap:0 !important}
+.grid.feed .card{margin:0 !important;border-top-width:0}
+.grid.feed .card:first-child{border-top-width:1px}
+.grid.feed .card .tape{display:none}
+.grid.feed .card:first-child .tape{display:block}
+.grid.feed .card:hover{box-shadow:none}
+/* Favourite anime in Scroll view: posters side by side with no gap */
+.fav-row.fav-scroll{gap:0 !important}
+</style>
 </body>
 </html>
