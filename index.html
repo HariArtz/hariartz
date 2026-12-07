@@ -3781,6 +3781,22 @@ document.addEventListener('keydown', (e) => {
   if(e.key === 'Escape'){ document.getElementById('lightboxOverlay').classList.add('hidden'); document.getElementById('statsOverlay').classList.add('hidden'); }
 });
 
+function isValidEmail(v){
+  if(!v||v.length>254||/\s/.test(v)||v.indexOf('..')>-1) return false;
+  return /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/.test(v) && v.split('@')[0].length<=64 && v[0]!=='.' && v.split('@')[0].slice(-1)!=='.';
+}
+(function(){
+  var el=document.getElementById('cfEmail'),st=document.getElementById('cfStatus');
+  if(!el)return;
+  el.setAttribute('inputmode','email');el.setAttribute('autocomplete','email');
+  el.addEventListener('blur',function(){
+    var v=el.value.trim();
+    if(v&&!isValidEmail(v)){el.classList.add('cf-bad');st.style.color='#E88A7A';st.textContent='Invalid email — please enter a valid email like you@example.com'}
+  });
+  el.addEventListener('input',function(){
+    if(el.classList.contains('cf-bad')&&isValidEmail(el.value.trim())){el.classList.remove('cf-bad');st.textContent=''}
+  });
+})();
 const contactForm = document.getElementById('contactForm');
 const cfStatus = document.getElementById('cfStatus');
 contactForm.addEventListener('submit', async (e) => {
@@ -3788,13 +3804,22 @@ contactForm.addEventListener('submit', async (e) => {
   const cfSubmit = document.getElementById('cfSubmit');
   cfStatus.textContent = '';
   cfStatus.style.color = '#E88A7A';
+  const cfEmailEl = document.getElementById('cfEmail');
+  const cfEmailVal = cfEmailEl.value.trim();
+  if(!isValidEmail(cfEmailVal)){
+    cfEmailEl.classList.add('cf-bad');
+    cfStatus.textContent = 'Invalid email — please enter a valid email like you@example.com';
+    cfEmailEl.focus();
+    return;
+  }
+  cfEmailEl.classList.remove('cf-bad');
   cfSubmit.textContent = 'Sending...';
   cfSubmit.disabled = true;
 
   const payload = {
     access_key: '05c71aed-6f07-4c0a-a945-f23a165dd870',
     name: document.getElementById('cfName').value,
-    email: document.getElementById('cfEmail').value,
+    email: cfEmailVal,
     message: document.getElementById('cfMessage').value,
     subject: 'New message from Hari Artz website'
   };
@@ -6391,5 +6416,6 @@ img.net-broken{object-fit:contain;background:rgba(201,162,39,.08);padding:12px;b
   window.__netWarn={force:function(v){set(!!v)}}; // test in console: __netWarn.force(true)
 })();
 </script>
+<style id="cfEmailCSS">#cfEmail.cf-bad{border-color:#E88A7A !important;box-shadow:0 0 0 2px rgba(232,138,122,.25)}</style>
 </body>
 </html>
