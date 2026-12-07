@@ -4949,7 +4949,7 @@ wcEl('wcdDescSave').addEventListener('click', async () => {
     window.scrollTo(0, 0);
     setTimeout(function () { pr.remove(); }, 800);
   }
-  if (pr) { pr.addEventListener('click', finishPresents); document.addEventListener('keydown', function (e) { if (pr.classList.contains('show') && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); finishPresents(); } }); }
+  if (pr) { pr.addEventListener('click', finishPresents); document.addEventListener('keydown', function (e) { if (pr.isConnected && !pr.dataset.done && pr.classList.contains('show') && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); finishPresents(); } }); }
   document.getElementById('welcomeBtn').addEventListener('click', function () {
     w.classList.add('leaving');
     setTimeout(function () { w.remove(); }, 700);
@@ -6140,9 +6140,9 @@ html[data-theme="light"] .ix3{--ink:#1E1E1E}
       ['Anime artworks','anime',null],
       ['Hari Artz originals','artz',null]]],
     ['Wallcraft','wallcraft_mobile',[
-      ['Wallcraft for Mobile','wallcraft_mobile',null],
-      ['Wallcraft for PC','wallcraft_pc',null],
-      ['Wall of Legends','wallcraft_legends',null]]],
+      ['Wallcraft for Mobile','wallcraft_mobile','!#wcMobile'],
+      ['Wallcraft for PC','wallcraft_pc','!#wcPC'],
+      ['Wall of Legends','wallcraft_legends','!#wcLegends']]],
     ['Quotes','quotes',[
       ['Today’s SoulScript','quotes','#dqBlock'],
       ['Famous Anime Quotes','quotes','#aqWrap']]],
@@ -6155,7 +6155,7 @@ html[data-theme="light"] .ix3{--ink:#1E1E1E}
       ['See it in a scene','color','#ctScene|.ct-block']]],
     ['Who is Creator?!','creator',[
       ['Who is the Creator?!','creator','#crAbout'],
-      ['What I do','creator','@#creatorSection .cr-block:nth-of-type(3)']]],
+      ['What I do','creator','#crAbout + .cr-block']]],
     ['Profile','profile',[
       ['All-time most liked','profile','#atmBlock'],
       ['Creator’s favourite anime','profile','=FAVOURITE ANIME'],
@@ -6192,6 +6192,12 @@ html[data-theme="light"] .ix3{--ink:#1E1E1E}
   function go(tab,spec){
     setActiveTab(tab);
     if(!spec) return;
+    if(spec.charAt(0)==='!'){   /* click a sub-tab button (Mobile / PC / Legends), then show the section head */
+      var btn=document.querySelector(spec.slice(1));
+      if(btn) btn.click();
+      setTimeout(function(){ var h=$('wcHead'); if(h&&h.offsetParent!==null){ h.style.scrollMarginTop='90px'; h.scrollIntoView({behavior:'smooth',block:'start'}); } },250);
+      return;
+    }
     var tries=0;
     (function seek(){
       var el=findTarget(spec);
