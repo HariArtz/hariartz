@@ -3204,6 +3204,7 @@ function fmtDate(ts){
 /* three-dot menu on Anime and Hari Artz posts: share, download and the admin options */
 function menuHtml(p){
   const isAnime = p.category === 'anime';
+  const isW = isWC(p), isL = isWL(p);
   const it = (attrs, label, cls) => `<button type="button" role="menuitem" class="mm-item ${cls || ''}" ${attrs}>${label}</button>`;
   let h = `<div class="more-wrap"><button type="button" class="more-btn" aria-label="More options" aria-haspopup="menu" aria-expanded="false">⋮</button><div class="more-menu" role="menu" hidden>`;
   h += it(`data-share="${p.id}"`, '⤴ Share');
@@ -3213,9 +3214,14 @@ function menuHtml(p){
       it(`onclick="triggerDownload('${p.image_url}', '720p')"`, '720p') +
       it(`onclick="triggerDownload('${p.image_url}', 'phone')" title="1080 × 2400 phone wallpaper"`, 'Phone') + `</div>`;
   }
+  if(isW){
+    h += `<div class="mm-label">Download</div><div class="mm-dl">` +
+      it(`onclick="wcDownload('${p.image_url}', '${p.category}', 'fhd')"`, 'Full HD') +
+      it(`onclick="wcDownload('${p.image_url}', '${p.category}', '4k')"`, '4K') + `</div>`;
+  }
   if(unlocked){
     h += `<div class="mm-sep"></div><div class="mm-label">Admin</div>` +
-      it(`data-edit="${p.id}"`, 'Edit caption') +
+      (isW ? it(`data-daily="${isL ? 'wol' : 'wcd'}" data-pid="${p.id}"`, isL ? '☀ Legend of the day' : '☀ Wallcraft of the day') : it(`data-edit="${p.id}"`, 'Edit caption')) +
       (isAnime ? it(`data-fav="${p.id}"`, '♥ Favourite anime') + it(`data-top10="${p.id}"`, '🏆 Add to Top 10') : '') +
       it(`data-special="${p.id}"`, p.special ? '★ Remove special tag' : '☆ Mark as special') +
       it(`data-id="${p.id}"`, 'Delete post', 'del-btn mm-danger');
@@ -3268,8 +3274,8 @@ function render(){
   filtered.forEach((p, idx) => {
     const isLiked = likedPosts.includes(String(p.id));
     const card = document.createElement('div');
-    const useMenu = (p.category === 'anime' || p.category === 'artz') && activeCat !== 'special';
-    card.className = 'card' + (isWC(p) ? ' wc-card' : '') + (useMenu ? ' has-menu' : '');
+    const useMenu = (p.category === 'anime' || p.category === 'artz' || isWC(p)) && activeCat !== 'special';
+    card.className = 'card' + (isWC(p) ? ' wc-card' : '') + (p.category === 'wallcraft_pc' ? ' wc-pc-card' : '') + (useMenu ? ' has-menu' : '');
     card.id = 'post-' + p.id;
     card.innerHTML = `
       <div class="tape"></div>
@@ -3289,6 +3295,7 @@ function render(){
         <span class="date">${fmtDate(effDate(p))}</span>
         ${useMenu ? menuHtml(p) : ''}
       </div>
+      ${(isWC(p) && activeCat !== 'special') ? `<button type="button" class="pv-open" data-preview="${p.id}">${p.category === 'wallcraft_pc' ? '🖥️ Desktop preview' : '📱 Mobile preview'}</button>` : ''}
 
       ${p.category === 'anime' && activeCat !== 'special' && !useMenu ? `
         <div class="download-box">
@@ -3301,7 +3308,7 @@ function render(){
         </div>
       ` : ''}
 
-      ${isWC(p) ? `
+      ${isWC(p) && !useMenu ? `
         <div class="download-box">
           <div class="download-label">Download Wallpaper</div>
           <div class="download-btns">
@@ -3324,6 +3331,10 @@ function render(){
         </div>
       ` : ''}
     `;
+    if (p.category === 'wallcraft_pc') {
+      const im = card.querySelector('img[data-idx]');
+      if (im) { const wrap = document.createElement('div'); wrap.className = 'pc-wrap'; const mock = document.createElement('div'); mock.className = 'pc-mock'; im.parentNode.insertBefore(wrap, im); wrap.appendChild(mock); mock.appendChild(im); }
+    }
     grid.appendChild(card);
   });
 
@@ -4354,12 +4365,14 @@ function aqCard(q, inSpecial) {
   if (q.banner_url) card.style.backgroundImage = 'url("' + String(q.banner_url).replace(/"/g, '%22') + '")';
   card.style.setProperty('--o', ((q.overlay || 75) / 100).toString());
   if (unlocked) {
-    const row = document.createElement('div');
-    row.className = 'admin-row aq-admin';
-    const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'del-btn'; b.textContent = label; b.addEventListener('click', fn); row.appendChild(b); };
-    mk('edit', () => openAQModal(q));
-    mk(isSp ? '★ remove special tag' : '☆ mark as special', () => aqUpdate(q.id, isSp ? { special: false, special_only: false } : { special: true }, isSp ? 'Special tag removed' : 'Marked as Special ⭐'));
-    card.querySelector('.aq-body').appendChild(row);
+    const wrap = document.createElement('div');
+    wrap.className = 'more-wrap aq-more';
+    wrap.innerHTML = '<button type="button" class="more-btn" aria-label="More options" aria-haspopup="menu" aria-expanded="false">⋮</button><div class="more-menu" role="menu" hidden></div>';
+    const menu = wrap.querySelector('.more-menu');
+    const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.className = 'mm-item'; b.textContent = label; b.addEventListener('click', fn); menu.appendChild(b); };
+    mk('Edit quote', () => openAQModal(q));
+    mk(isSp ? '★ Remove special tag' : '☆ Mark as special', () => aqUpdate(q.id, isSp ? { special: false, special_only: false } : { special: true }, isSp ? 'Special tag removed' : 'Marked as Special ⭐'));
+    item.appendChild(wrap);
   }
   item.dataset.aqId = q.id;
   item.appendChild(aqActions(q));
@@ -6922,6 +6935,24 @@ header .logo-stamp{min-height:34px}
 html[data-theme="light"] .more-menu .mm-danger{color:#b3262c}
 /* logo: no outline, glow or shadow in any theme */
 .hz-logo,html[data-theme="light"] .hz-logo,html[data-theme="dark"] .hz-logo{filter:none !important}
+
+/* ===== same gap between frames in every section ===== */
+:root{--frame-gap:22px}
+.grid{gap:var(--frame-gap) !important}
+.grid.feed{gap:var(--frame-gap) !important}
+.aq-list{gap:var(--frame-gap) !important}
+.grid:has(.card.has-menu){align-items:start}
+.aq-more{position:absolute;top:12px;right:12px;z-index:8}
+.aq-more .more-btn{background:rgba(10,9,8,.72);color:#fff}
+.aq-item:has(.more-menu:not([hidden])){z-index:50}
+
+/* ===== PC wallcraft: the whole picture on a desktop-monitor preview ===== */
+.grid.wc-pc{grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr)) !important}
+.card.wc-pc-card{padding-top:14px}
+.pc-wrap{position:relative;padding-bottom:16px}
+.pc-mock{position:relative;aspect-ratio:16/9;background:#050505;border:7px solid #1c1915;border-bottom-width:11px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(201,162,39,.6),0 10px 24px rgba(0,0,0,.55)}
+.card .pc-mock img{position:absolute;inset:0;width:100% !important;height:100% !important;max-height:none !important;object-fit:contain !important;display:block;border:0;background:#050505}
+.pc-wrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(#2b261f,#2b261f) center top/13% 11px no-repeat,linear-gradient(#1d1a15,#1d1a15) center bottom/34% 5px no-repeat;border-radius:0 0 6px 6px}
 </style>
 <script>
 /* three-dot menu: tap to open, tap outside / Esc / a choice to close */
@@ -6946,6 +6977,126 @@ html[data-theme="light"] .more-menu .mm-danger{color:#b3262c}
     if(!(e.target.closest&&e.target.closest('.more-menu'))) closeAll(null);
   });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeAll(null); });
+})();
+</script>
+
+<style>
+/* ===== wallpaper preview (phone / desktop) ===== */
+.pv-open{display:block;width:100%;margin:10px 0 0;padding:9px 10px;border:1px solid var(--gold);border-radius:999px;background:transparent;color:var(--cream,#EFE6CC);font-family:'Jost',sans-serif;font-weight:600;font-size:13px;letter-spacing:.8px;cursor:pointer}
+.pv-open:hover{background:rgba(232,199,102,.16)}
+.pv-overlay{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:12px}
+.pv-overlay[hidden]{display:none}
+.pv-box{position:relative;width:min(100%,1500px);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:auto}
+.pv-close{position:absolute;top:0;right:0;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--gold);background:rgba(10,9,8,.8);color:var(--cream,#EFE6CC);font-size:16px;cursor:pointer}
+.pv-title{font-family:'Cinzel Decorative',serif;font-weight:700;font-size:14px;letter-spacing:2px;color:var(--gold-bright);text-transform:uppercase;padding-right:46px;text-align:center}
+.pv-tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pv-tabs button{padding:7px 16px;border:1px solid var(--gold);border-radius:999px;background:transparent;color:var(--cream,#EFE6CC);font-family:'Jost',sans-serif;font-weight:600;font-size:12px;letter-spacing:1px;cursor:pointer}
+.pv-tabs button.on{background:var(--gold);color:#14110A}
+.pv-stage{width:100%;display:flex;justify-content:center;align-items:center}
+.pv-full{display:block;max-width:100%;max-height:calc(100vh - 170px);width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 0 0 1px rgba(201,162,39,.6),0 18px 40px rgba(0,0,0,.6)}
+.pv-note{font-family:'Jost',sans-serif;font-size:12px;color:var(--dim,#A89A78);text-align:center}
+.pv-msg{max-width:420px;padding:22px;border:1px dashed var(--gold);border-radius:14px;color:var(--cream,#EFE6CC);font-family:'Cormorant Garamond',serif;font-size:19px;line-height:1.5;text-align:center}
+/* phone */
+.pv-phone{position:relative;width:min(78vw,300px,calc((100vh - 190px) * .46));aspect-ratio:9/19;border:9px solid #17140f;border-radius:38px;box-shadow:0 0 0 1px rgba(201,162,39,.6),0 18px 40px rgba(0,0,0,.6);overflow:hidden;background:#000}
+.pv-screen{position:absolute;inset:0;background:#000 center/cover no-repeat;color:#fff;font-family:'Jost',sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.pv-screen.full{background-size:contain;background-color:#000}
+.pv-status{position:absolute;top:10px;left:18px;right:18px;display:flex;justify-content:space-between;font-size:11px;font-weight:600}
+.pv-island{position:absolute;top:8px;left:50%;width:30%;height:16px;transform:translateX(-50%);border-radius:10px;background:#000}
+.pv-lock{position:absolute;top:13%;left:0;right:0;text-align:center}
+.pv-date{font-size:13px;font-weight:500}
+.pv-clock{font-size:60px;font-weight:600;line-height:1.05;letter-spacing:1px}
+.pv-lockbtns{position:absolute;bottom:6%;left:12%;right:12%;display:flex;justify-content:space-between}
+.pv-lockbtns span{width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:17px;text-shadow:none}
+.pv-apps{position:absolute;top:11%;left:7%;right:7%;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px}
+.pv-app{text-align:center;font-size:9px;font-weight:500}
+.pv-app i{display:flex;align-items:center;justify-content:center;width:100%;max-width:46px;aspect-ratio:1;margin:0 auto 3px;border-radius:22%;font-style:normal;font-size:20px;text-shadow:none;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pv-dock{position:absolute;left:5%;right:5%;bottom:3.5%;padding:9px 6px;border-radius:24px;background:rgba(255,255,255,.22);backdrop-filter:blur(8px);display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pv-dock .pv-app i{margin-bottom:0}
+/* desktop */
+.pv-monitor{width:min(96vw,880px)}
+.pv-desk{position:relative;aspect-ratio:16/9;border:9px solid #17140f;border-bottom-width:14px;border-radius:12px;box-shadow:0 0 0 1px rgba(201,162,39,.6),0 18px 40px rgba(0,0,0,.6);background:#000 center/cover no-repeat;overflow:hidden;color:#fff;font-family:'Jost',sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.pv-desk.full{background-size:contain}
+.pv-dicons{position:absolute;top:3%;left:2%;display:flex;flex-direction:column;gap:14px}
+.pv-dicon{width:64px;text-align:center;font-size:10px}
+.pv-dicon i{display:block;font-style:normal;font-size:30px;line-height:1.1}
+.pv-task{position:absolute;left:0;right:0;bottom:0;height:7.5%;min-height:22px;background:rgba(18,18,24,.72);backdrop-filter:blur(8px);display:flex;align-items:center;gap:12px;padding:0 3%;font-size:13px;text-shadow:none}
+.pv-task .sp{margin-left:auto;font-size:11px;white-space:nowrap}
+.pv-stand{width:min(30vw,170px);height:16px;margin:-2px auto 0;background:linear-gradient(#2b261f,#1d1a15);border-radius:0 0 8px 8px}
+</style>
+<div class="pv-overlay" id="pvOverlay" role="dialog" aria-modal="true" aria-label="Wallpaper preview" hidden>
+  <div class="pv-box">
+    <button type="button" class="pv-close" id="pvClose" aria-label="Close preview">✕</button>
+    <div class="pv-title" id="pvTitle"></div>
+    <div class="pv-tabs" id="pvTabs"></div>
+    <div class="pv-stage" id="pvStage"></div>
+    <div class="pv-note" id="pvNote"></div>
+  </div>
+</div>
+<script>
+/* Preview: Mobile wallcraft -> phone with apps; PC wallcraft -> desktop (computer screens only) */
+(function(){
+  var ov=document.getElementById('pvOverlay'), stage=document.getElementById('pvStage'), tabs=document.getElementById('pvTabs'), ttl=document.getElementById('pvTitle'), note=document.getElementById('pvNote');
+  var cur=null;
+  var APPS=[['📞','Phone','#34c759'],['💬','Messages','#30d158'],['📷','Camera','#8e8e93'],['🖼️','Photos','#ff9f0a'],['🗺️','Maps','#0a84ff'],['🎵','Music','#ff375f'],['✉️','Mail','#0a84ff'],['⚙️','Settings','#636366']];
+  var DOCK=[['📞','','#34c759'],['💬','','#30d158'],['🌐','','#0a84ff'],['🎵','','#ff375f']];
+  function app(a){ return '<div class="pv-app"><i style="background:'+a[2]+'">'+a[0]+'</i>'+a[1]+'</div>'; }
+  function cssUrl(u){ return "url('"+String(u).replace(/'/g,'%27')+"')"; }
+  function phone(mode){
+    var d=new Date(), date=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+    var inner='<div class="pv-status"><span>9:41</span><span>5G ▂▄▆ 🔋</span></div><div class="pv-island"></div>';
+    if(mode==='lock') inner+='<div class="pv-lock"><div class="pv-date">'+date+'</div><div class="pv-clock">9:41</div></div><div class="pv-lockbtns"><span>🔦</span><span>📷</span></div>';
+    else if(mode==='home') inner+='<div class="pv-apps">'+APPS.map(app).join('')+'</div><div class="pv-dock">'+DOCK.map(app).join('')+'</div>';
+    if(mode==='full'){ stage.innerHTML='<img class="pv-full" alt="Full wallpaper" src="'+String(cur.image_url).replace(/"/g,'%22')+'">'; return; }
+    stage.innerHTML='<div class="pv-phone"><div class="pv-screen" style="background-image:'+cssUrl(cur.image_url)+'">'+inner+'</div></div>';
+  }
+  function desktop(mode){
+    var inner='';
+    if(mode==='desk'){
+      inner='<div class="pv-dicons"><div class="pv-dicon"><i>🖥️</i>This PC</div><div class="pv-dicon"><i>📁</i>Files</div><div class="pv-dicon"><i>🌐</i>Browser</div><div class="pv-dicon"><i>🗑️</i>Recycle Bin</div></div>'+
+        '<div class="pv-task"><span>⊞</span><span>🔍</span><span>📁</span><span>🌐</span><span>🎵</span><span class="sp">ENG &nbsp; 9:41 AM</span></div>';
+    }
+    if(mode==='full'){ stage.innerHTML='<img class="pv-full" alt="Full wallpaper" src="'+String(cur.image_url).replace(/"/g,'%22')+'">'; return; }
+    stage.innerHTML='<div class="pv-monitor"><div class="pv-desk" style="background-image:'+cssUrl(cur.image_url)+'">'+inner+'</div><div class="pv-stand"></div></div>';
+  }
+  var baseNote='';
+  function setNote(mode){ note.textContent = mode==='full' ? 'The whole wallpaper, shown full size.' : baseNote; }
+  function setTabs(list,fn){
+    baseNote=note.textContent;
+    tabs.innerHTML=''; list.forEach(function(t,i){
+      var b=document.createElement('button'); b.type='button'; b.textContent=t[1]; if(i===0) b.className='on';
+      b.addEventListener('click',function(){ tabs.querySelectorAll('button').forEach(function(x){ x.className=''; }); b.className='on'; fn(t[0]); setNote(t[0]); });
+      tabs.appendChild(b);
+    });
+    fn(list[0][0]);
+  }
+  function isMobileDevice(){
+    var ua=navigator.userAgent||'';
+    var iPadOS=(navigator.maxTouchPoints>1 && /Macintosh/.test(ua));
+    var coarse=!!(window.matchMedia && matchMedia('(pointer:coarse)').matches && matchMedia('(hover:none)').matches);
+    return /Android|iPhone|iPad|iPod|Mobile|Silk|Windows Phone/i.test(ua) || iPadOS || coarse;
+  }
+  function openPreview(p){
+    cur=p; var pc=(p.category==='wallcraft_pc'); tabs.innerHTML=''; note.textContent='';
+    ttl.textContent=pc?'Desktop preview':'Mobile preview';
+    if(isMobileDevice()){
+      // phones and tablets: the preview options are switched off
+      stage.innerHTML='<div class="pv-msg">📱 Preview is not available on mobile.<br>Please open this website on a PC or laptop to see this wallpaper as a '+(pc?'desktop':'phone')+' preview.</div>';
+    } else if(window.innerWidth<900){
+      stage.innerHTML='<div class="pv-msg">🖥️ Your browser window is too small for the preview.<br>Please make the window bigger (or maximise it) and try again.</div>';
+    } else if(pc){
+      note.textContent='How this wallpaper looks on a computer screen.'; setTabs([['desk','Desktop'],['full','Full image']],desktop);
+    } else {
+      note.textContent='How this wallpaper looks on a phone. Apps are only for show.'; setTabs([['home','Home screen'],['lock','Lock screen'],['full','Full image']],phone);
+    }
+    ov.hidden=false; document.body.style.overflow='hidden';
+  }
+  function close(){ ov.hidden=true; stage.innerHTML=''; document.body.style.overflow=''; }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-preview]');
+    if(b){ var p=posts.find(function(x){ return String(x.id)===String(b.dataset.preview); }); if(p) openPreview(p); return; }
+    if(e.target===ov||e.target.id==='pvClose') close();
+  });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!ov.hidden) close(); });
 })();
 </script>
 </body>
