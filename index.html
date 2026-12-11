@@ -3201,6 +3201,28 @@ function fmtDate(ts){
   return d.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
 }
 
+/* three-dot menu on Anime and Hari Artz posts: share, download and the admin options */
+function menuHtml(p){
+  const isAnime = p.category === 'anime';
+  const it = (attrs, label, cls) => `<button type="button" role="menuitem" class="mm-item ${cls || ''}" ${attrs}>${label}</button>`;
+  let h = `<div class="more-wrap"><button type="button" class="more-btn" aria-label="More options" aria-haspopup="menu" aria-expanded="false">⋮</button><div class="more-menu" role="menu" hidden>`;
+  h += it(`data-share="${p.id}"`, '⤴ Share');
+  if(isAnime){
+    h += `<div class="mm-label">Download</div><div class="mm-dl">` +
+      it(`onclick="triggerDownload('${p.image_url}', '1080p')"`, '1080p') +
+      it(`onclick="triggerDownload('${p.image_url}', '720p')"`, '720p') +
+      it(`onclick="triggerDownload('${p.image_url}', 'phone')" title="1080 × 2400 phone wallpaper"`, 'Phone') + `</div>`;
+  }
+  if(unlocked){
+    h += `<div class="mm-sep"></div><div class="mm-label">Admin</div>` +
+      it(`data-edit="${p.id}"`, 'Edit caption') +
+      (isAnime ? it(`data-fav="${p.id}"`, '♥ Favourite anime') + it(`data-top10="${p.id}"`, '🏆 Add to Top 10') : '') +
+      it(`data-special="${p.id}"`, p.special ? '★ Remove special tag' : '☆ Mark as special') +
+      it(`data-id="${p.id}"`, 'Delete post', 'del-btn mm-danger');
+  }
+  return h + `</div></div>`;
+}
+
 function render(){
   grid.innerHTML = '';
   
@@ -3246,7 +3268,8 @@ function render(){
   filtered.forEach((p, idx) => {
     const isLiked = likedPosts.includes(String(p.id));
     const card = document.createElement('div');
-    card.className = 'card' + (isWC(p) ? ' wc-card' : '');
+    const useMenu = (p.category === 'anime' || p.category === 'artz') && activeCat !== 'special';
+    card.className = 'card' + (isWC(p) ? ' wc-card' : '') + (useMenu ? ' has-menu' : '');
     card.id = 'post-' + p.id;
     card.innerHTML = `
       <div class="tape"></div>
@@ -3262,11 +3285,12 @@ function render(){
         <button class="like-btn ${isLiked ? 'liked' : ''}" data-post-id="${p.id}" onclick="handleLike('${p.id}', this)">
           ${formatLikes(p.likes || 0)}
         </button>
-        ${activeCat !== 'special' ? `<button class="share-btn" data-share="${p.id}" aria-label="Share this post">⤴ Share</button>` : ''}
+        ${(activeCat !== 'special' && !useMenu) ? `<button class="share-btn" data-share="${p.id}" aria-label="Share this post">⤴ Share</button>` : ''}
         <span class="date">${fmtDate(effDate(p))}</span>
+        ${useMenu ? menuHtml(p) : ''}
       </div>
 
-      ${p.category === 'anime' && activeCat !== 'special' ? `
+      ${p.category === 'anime' && activeCat !== 'special' && !useMenu ? `
         <div class="download-box">
           <div class="download-label">Download Post</div>
           <div class="download-btns">
@@ -3287,7 +3311,7 @@ function render(){
         </div>
       ` : ''}
 
-      ${unlocked ? `
+      ${unlocked && !useMenu ? `
         <div class="meta" style="margin-top:10px; border-top:1px solid rgba(201,162,39,0.1); padding-top:8px;">
           <div class="admin-row">
             ${isWC(p) ? '' : `<button class="del-btn" data-edit="${p.id}">edit caption</button>`}
@@ -6874,6 +6898,54 @@ header .logo-stamp{min-height:34px}
     if(inText&&cd.getData('text/plain')) return;       /* normal text paste keeps working */
     e.preventDefault(); c.add(imgs);
   });
+})();
+</script>
+<style>
+/* ===== Anime and Hari Artz posts: whole picture shown, options in a three-dot menu ===== */
+.card.has-menu img{height:auto;object-fit:contain;background:transparent}
+.grid:has(.card.has-menu){align-items:start}
+.like-row .more-wrap{position:relative;margin-left:8px}
+.more-btn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(201,162,39,.55);background:transparent;color:var(--gold-bright);font-size:20px;font-weight:700;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.more-btn:hover,.more-btn[aria-expanded="true"]{background:rgba(232,199,102,.18)}
+.more-btn:focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px}
+.more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:210px;max-width:min(86vw,260px);box-sizing:border-box;padding:6px;border:1px solid var(--gold);border-radius:12px;background:var(--card,#14110d);box-shadow:0 12px 30px rgba(0,0,0,.55);text-align:left}
+.more-menu[hidden]{display:none}
+.more-menu.up{top:auto;bottom:calc(100% + 6px)}
+.card:has(.more-menu:not([hidden])){z-index:50;transform:none}
+.mm-item{display:block;width:100%;box-sizing:border-box;margin:0;padding:9px 12px;border:0;border-radius:8px;background:none;color:var(--cream,#EFE6CC);text-align:left;font-family:'Jost',sans-serif;font-weight:600;font-size:13px;letter-spacing:.3px;cursor:pointer;text-decoration:none}
+.mm-item:hover,.mm-item:focus-visible{background:rgba(232,199,102,.16);outline:none}
+.mm-label{padding:8px 12px 3px;font-family:'Jost',sans-serif;font-weight:600;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim,#A89A78)}
+.mm-dl{display:flex;gap:6px;padding:2px 6px 6px}
+.mm-dl .mm-item{flex:1;text-align:center;padding:8px 4px;border:1px solid rgba(201,162,39,.55);border-radius:999px}
+.mm-sep{height:1px;margin:6px 4px;background:rgba(201,162,39,.3)}
+.more-menu .mm-danger{color:#ff7a7f}
+html[data-theme="light"] .more-menu .mm-danger{color:#b3262c}
+/* logo: no outline, glow or shadow in any theme */
+.hz-logo,html[data-theme="light"] .hz-logo,html[data-theme="dark"] .hz-logo{filter:none !important}
+</style>
+<script>
+/* three-dot menu: tap to open, tap outside / Esc / a choice to close */
+(function(){
+  function closeAll(except){
+    document.querySelectorAll('.more-menu:not([hidden])').forEach(function(m){
+      if(m===except) return; m.hidden=true; m.classList.remove('up');
+      var b=m.previousElementSibling; if(b) b.setAttribute('aria-expanded','false');
+    });
+  }
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest&&e.target.closest('.more-btn');
+    if(btn){
+      var menu=btn.nextElementSibling, open=!menu.hidden;
+      closeAll(open?null:menu);
+      if(open){ menu.hidden=true; btn.setAttribute('aria-expanded','false'); return; }
+      menu.hidden=false; menu.classList.remove('up'); btn.setAttribute('aria-expanded','true');
+      var r=menu.getBoundingClientRect(); if(r.bottom>window.innerHeight-10 && btn.getBoundingClientRect().top>r.height+20) menu.classList.add('up');
+      return;
+    }
+    if(e.target.closest&&e.target.closest('.more-menu .mm-item')){ setTimeout(function(){ closeAll(null); },0); return; }
+    if(!(e.target.closest&&e.target.closest('.more-menu'))) closeAll(null);
+  });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeAll(null); });
 })();
 </script>
 </body>
