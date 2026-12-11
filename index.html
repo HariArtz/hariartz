@@ -7230,5 +7230,22 @@ html[data-theme="light"] #toTop{background:rgba(255,253,246,.92);color:#8A6500}
   });
 })();
 </script>
+<style id="equalCardsCSS">
+/* Grid view (Anime, Hari Artz, Special): every card is the same size, so rows line up with no uneven gaps */
+.grid:not(.feed):not(.wc-pc){align-items:stretch !important}
+.grid:not(.feed):not(.wc-pc) .card:not(.wc-card){display:flex;flex-direction:column}
+.grid:not(.feed):not(.wc-pc) .card:not(.wc-card) .like-row{margin-top:auto;padding-top:12px}
+.grid:not(.feed):not(.wc-pc) .card.has-menu:not(.wc-card) img{aspect-ratio:4/5;height:auto;width:100%;object-fit:contain;background:rgba(0,0,0,.28)}
+html[data-theme="light"] .grid:not(.feed):not(.wc-pc) .card.has-menu:not(.wc-card) img{background:#efe7d2}
+.grid:not(.feed):not(.wc-pc) .card:not(.wc-card) .caption{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.8em;word-break:break-word}
+</style>
+<script id="equalCardsJS">
+/* the full description stays one tap away: it shows as a tooltip and in the image viewer */
+(function(){
+  function tip(){ document.querySelectorAll('.grid .card .caption').forEach(function(c){ if(!c.title) c.title=c.textContent.trim(); }); }
+  try{ var _r=render; render=function(){ var x=_r.apply(this,arguments); tip(); return x; }; }catch(e){}
+  tip();
+})();
+</script>
 </body>
 </html>
